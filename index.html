@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0b2236">
+<meta name="theme-color" content="#06141c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Bătălia Navală Online</title>
 <meta name="claude:search" content="Joc de Bătălie Navală (Battleship) cu teme vapoare, mașini sau avioane. Se joacă online în doi, fiecare pe telefonul lui, sau împotriva calculatorului. Table 10x10 pe fundal albastru închis, cu rachete animate, explozii, stropi și sunete.">
 <style>
@@ -108,6 +110,102 @@
   .duo .pc,.pieces.mini .pc{font-size:12px;padding:4px 8px}
   #scr-game h2{font-size:15px;margin:8px 0 6px}
   .small-note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+
+  /* ======== stil „radar tactic” ======== */
+  :root{ --bg:#06141c; --panel:#0d2430; --panel2:#15384a; --txt:#e6f6f4; --muted:#8fb3b8; --accent:#ff9a3c; --teal:#45e6cf; --tealDim:rgba(69,230,207,.28); }
+  html,body{background:radial-gradient(ellipse at 50% -10%,#123447 0%,#06141c 60%) fixed;}
+  h1,h2,.status,.hud b,.bigcode,.pc,button,#overTitle{font-family:"Rajdhani",system-ui,sans-serif;letter-spacing:.3px}
+  h1{font-size:30px;text-shadow:0 0 18px rgba(69,230,207,.35)}
+  .card{background:linear-gradient(180deg,rgba(21,56,74,.75),rgba(13,36,48,.85));border:1px solid rgba(69,230,207,.14)}
+  .theme.on{border-color:var(--teal);background:#174257;box-shadow:0 0 14px rgba(69,230,207,.25)}
+  input:focus{border-color:var(--teal)}
+  .board{gap:0;grid-template-columns:16px repeat(10,minmax(0,1fr));position:relative}
+  .board .lbl{font-family:"Rajdhani",sans-serif;font-size:11px;color:rgba(160,235,225,.7)}
+  .board .c{background:transparent;border-radius:0;box-shadow:inset 0 0 0 .5px var(--tealDim);position:relative;z-index:2;
+    background-image:radial-gradient(circle,rgba(160,255,240,.45) 0 1.2px,transparent 1.6px)}
+  /* radarul adversarului */
+  .board.enemy{background:radial-gradient(ellipse at 50% 45%,#0f3342 0%,#081d27 60%,#06141c 100%);padding:6px 6px 6px 0;border-radius:10px;
+    border:1px solid rgba(69,230,207,.25);box-shadow:0 0 28px rgba(69,230,207,.12),inset 0 0 40px rgba(0,0,0,.5)}
+  .board.enemy .c:hover{background-color:rgba(69,230,207,.12)}
+  .sweep{grid-column:2/-1;grid-row:2/-1;position:relative;overflow:hidden;pointer-events:none;z-index:3}
+  .sweep::before{content:"";position:absolute;left:-50%;top:-50%;width:200%;height:200%;
+    background:conic-gradient(from 0deg,rgba(255,120,40,0) 0deg,rgba(255,120,40,0) 300deg,rgba(255,130,50,.28) 355deg,rgba(255,170,90,.55) 360deg);
+    animation:sweep 5s linear infinite;mix-blend-mode:screen}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .board.enemy.off .sweep::before{animation-duration:9s;opacity:.5}
+  .board.enemy.off{opacity:.78}
+  /* lumea (apă / asfalt / cer) */
+  .board.world{border-radius:8px;padding:6px 6px 6px 0;overflow:hidden;
+    background:linear-gradient(180deg,#6d93a8 0%,#3f6479 55%,#2b4a5d 100%)}
+  .board.world::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+    background:repeating-linear-gradient(170deg,rgba(255,255,255,.07) 0 2px,transparent 2px 13px),repeating-linear-gradient(10deg,rgba(255,255,255,.05) 0 1px,transparent 1px 17px);
+    animation:waves 9s linear infinite}
+  @keyframes waves{to{background-position:60px 40px,-50px 30px}}
+  body.t-masini .board.world{background:radial-gradient(ellipse at 50% 30%,#4a4f56,#2b2e33 80%)}
+  body.t-masini .board.world::before{opacity:.6;animation:none;
+    background:repeating-linear-gradient(0deg,transparent 0 calc(20% - 3px),rgba(255,230,120,.0) 0),repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.28) 18px 32px,transparent 32px 50px),radial-gradient(circle at 20% 30%,rgba(255,255,255,.04),transparent 30%);
+    background-size:auto,100% 4px,auto;background-position:0 0,0 49.5%,0 0;background-repeat:repeat,no-repeat,repeat}
+  body.t-avioane .board.world{background:linear-gradient(180deg,#9fd2f2 0%,#5f9fcf 100%)}
+  body.t-avioane .board.world::before{opacity:.9;animation:clouds 30s linear infinite;
+    background:radial-gradient(ellipse 22% 12% at 20% 30%,rgba(255,255,255,.75),transparent 70%),radial-gradient(ellipse 18% 10% at 70% 65%,rgba(255,255,255,.6),transparent 70%),radial-gradient(ellipse 26% 9% at 50% 90%,rgba(255,255,255,.5),transparent 70%);background-size:200% 100%}
+  @keyframes clouds{to{background-position:-200% 0}}
+  /* tabla mea în perspectivă */
+  .stage{perspective:820px;perspective-origin:50% 0%;margin:4px auto 0;max-width:430px}
+  .board.persp{transform:rotateX(42deg) scale(.96);transform-origin:50% 0;transform-style:preserve-3d;margin-bottom:-22%;
+    box-shadow:0 30px 40px rgba(0,0,0,.45)}
+  .board.persp .c{transform-style:preserve-3d}
+  /* piese desenate */
+  .shp{position:relative;z-index:1;pointer-events:none;align-self:stretch;justify-self:stretch;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  .shp svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .shp.sel{filter:drop-shadow(0 0 6px var(--teal)) drop-shadow(0 0 2px #fff)}
+  .shp.wreck{filter:grayscale(.6) sepia(.6) hue-rotate(-35deg) saturate(2.5) brightness(.75) drop-shadow(0 0 6px rgba(255,70,40,.7));opacity:.9}
+  .shp.dead{filter:grayscale(1) brightness(.45)}
+  .shp.sinking{animation:sinkS 1.6s ease-in forwards}
+  body.t-masini .shp.sinking,body.t-avioane .shp.sinking{animation:wreckS 1.2s ease-out forwards}
+  @keyframes sinkS{0%{transform:none}30%{transform:rotate(-4deg)}100%{transform:translateY(4px) scale(.92) rotate(3deg)}}
+  @keyframes wreckS{0%,100%{transform:none}15%{transform:translate(-3px,1px) rotate(-3deg)}35%{transform:translate(3px,-1px) rotate(3deg)}55%{transform:translate(-2px,0)}}
+  /* marcaje */
+  .c.miss::after{width:66%;height:66%;background:radial-gradient(circle,transparent 42%,rgba(255,255,255,.28) 62%,transparent 75%);
+    border:2.5px solid rgba(255,255,255,.95);box-shadow:0 0 7px 1px rgba(255,255,255,.8),inset 0 0 5px rgba(255,255,255,.75);box-sizing:border-box}
+  .board.world .c.miss::after{animation:ripple 2.6s ease-in-out infinite}
+  @keyframes ripple{50%{transform:scale(1.12);box-shadow:0 0 11px 2px rgba(255,255,255,.9),inset 0 0 6px rgba(255,255,255,.8)}}
+  .c.hit{background:radial-gradient(circle,rgba(255,170,60,.95) 0%,rgba(230,60,20,.55) 45%,rgba(200,30,10,0) 72%)!important}
+  .c.sunk{background:rgba(255,60,40,.16)!important}
+  .board.world .c.hit,.board.world .c.sunk{background:radial-gradient(circle,rgba(255,150,40,.9) 0%,rgba(220,50,10,.35) 45%,transparent 70%)!important}
+  .c.pend{animation:none;background:radial-gradient(circle,rgba(255,154,60,.7),transparent 70%)}
+  .c.pend::after{content:"";position:absolute;inset:12%;border:2px solid var(--accent);border-radius:50%;animation:lock .5s linear infinite}
+  @keyframes lock{from{transform:scale(1.3);opacity:.4}to{transform:scale(.8);opacity:1}}
+  .c.last{outline:2px solid var(--accent);outline-offset:-2px}
+  .smk{position:absolute;left:50%;bottom:50%;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+  .board.persp .smk{transform:rotateX(-42deg)}
+  .smk i{position:absolute;left:-14px;bottom:-6px;width:28px;height:28px;border-radius:50%;
+    background:radial-gradient(circle,rgba(70,70,72,.75) 0%,rgba(50,50,52,.35) 50%,transparent 70%);animation:smoke 2.6s linear infinite;opacity:0}
+  .smk i:nth-child(2){animation-delay:.85s}.smk i:nth-child(3){animation-delay:1.7s}
+  @keyframes smoke{0%{transform:translate(0,0) scale(.4);opacity:.9}100%{transform:translate(10px,-70px) scale(2.4);opacity:0}}
+  /* HUD */
+  .hud{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+  .hud .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;
+    background:radial-gradient(circle at 35% 30%,#4f6b78,#1b313c);border:1px solid rgba(69,230,207,.4)}
+  .hud b{display:block;font-size:17px;color:var(--accent);line-height:1.1}
+  .hud.me b{color:var(--teal)}
+  .hud small{color:var(--muted);font-size:12px}
+  .status{font-family:"Rajdhani",sans-serif;background:rgba(13,36,48,.9);border:1px solid rgba(69,230,207,.18);backdrop-filter:blur(6px)}
+  .status.me{background:linear-gradient(90deg,rgba(20,90,80,.95),rgba(13,60,56,.95));border-color:var(--teal)}
+  @keyframes glow{from{box-shadow:0 0 0 rgba(69,230,207,0)}to{box-shadow:0 0 18px rgba(69,230,207,.6)}}
+  .pc{background:rgba(21,56,74,.8);border:1px solid rgba(69,230,207,.15)}
+  .pc.on{border-color:var(--teal);box-shadow:0 0 10px rgba(69,230,207,.35)}
+  button.okb{background:var(--teal);color:#032a24}
+  #overTitle{font-size:30px!important}
+  .hud .icons{margin-left:auto;display:flex;gap:3px}
+  .hud .ic{font-size:17px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(21,56,74,.8);border:1px solid rgba(69,230,207,.18)}
+  .hud .ic.gone{opacity:.35;filter:grayscale(1);border-color:rgba(255,80,60,.5)}
+  #scr-game .status{padding:9px;font-size:18px;margin:4px 0}
+  #scr-game .log{margin:2px 0;font-size:13px;min-height:18px}
+  #scr-game .hud{margin:6px 0 5px}
+  .board.persp{transform:rotateX(38deg) scale(.86)}
+  .stage{perspective:1050px}
+  .board.world .lbl{color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.8)}
+  #mute{width:38px;height:38px;font-size:18px;opacity:.85}
 </style>
 </head>
 <body class="t-vapoare">
@@ -188,14 +286,10 @@
       <div class="status" id="turnStatus">…</div>
     </div>
     <div class="log" id="gameLog"></div>
-    <h2 id="enemyTitle">Tabla adversarului</h2>
+    <div class="hud"><span class="av">🎖️</span><div><b id="enemyTitle">Adversarul</b><small id="oppAfloat"></small></div><div class="icons" id="enemyPieces"></div></div>
     <div class="board enemy" id="enemyBoard"></div>
-    <div class="pieces mini" id="enemyPieces"></div>
-    <h2>Tabla ta</h2>
-    <div class="duo">
-      <div class="board small" id="myBoard"></div>
-      <div class="pieces" id="myPieces"></div>
-    </div>
+    <div class="hud me"><span class="av">⚓</span><div><b>Tu</b><small id="myAfloat"></small></div></div>
+    <div class="stage"><div class="board persp world" id="myBoard"></div></div>
   </section>
 </div>
 
@@ -446,17 +540,19 @@ const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 const boards = {};
 function buildBoard(id, kind, onTap){
   const el = $(id); el.innerHTML = ""; el.className = "board " + kind;
-  el.appendChild(Object.assign(document.createElement("div"), {className:"lbl"}));
-  for(let c=0;c<N;c++) el.appendChild(Object.assign(document.createElement("div"), {className:"lbl", textContent:String(c+1)}));
+  const put = (d,row,col) => { d.style.gridRow = String(row); d.style.gridColumn = String(col); el.appendChild(d); return d; };
+  put(Object.assign(document.createElement("div"), {className:"lbl"}),1,1);
+  for(let c=0;c<N;c++) put(Object.assign(document.createElement("div"), {className:"lbl", textContent:String(c+1)}),1,c+2);
   const cells = grid(null);
   for(let r=0;r<N;r++){
-    el.appendChild(Object.assign(document.createElement("div"), {className:"lbl", textContent:ROWS[r]}));
+    put(Object.assign(document.createElement("div"), {className:"lbl", textContent:ROWS[r]}),r+2,1);
     for(let c=0;c<N;c++){
       const d = document.createElement("div");
       d.className = "c"; d.dataset.r = r; d.dataset.c = c;
-      el.appendChild(d); cells[r][c] = d;
+      cells[r][c] = put(d,r+2,c+2);
     }
   }
+  if(kind.indexOf("enemy")>=0) el.appendChild(Object.assign(document.createElement("div"), {className:"sweep"}));
   if(onTap) el.addEventListener("click", e => {
     const d = e.target.closest(".c"); if(!d) return;
     onTap(+d.dataset.r, +d.dataset.c);
@@ -464,10 +560,101 @@ function buildBoard(id, kind, onTap){
   boards[id] = cells;
 }
 function paint(cell, cls, txt){
-  const keep = cell.classList.contains("sinking") ? " sinking" : "";
-  cell.className = "c" + (cls ? " "+cls : "") + keep;
-  if(txt==="🔥"){ if(!cell.firstChild || cell.firstChild.className!=="fl"){ cell.textContent = ""; const s = document.createElement("span"); s.className = "fl"; s.textContent = "🔥"; cell.appendChild(s); } }
-  else cell.textContent = txt || "";
+  cell.className = "c" + (cls ? " "+cls : "");
+  const kind = txt==="🔥" ? "fire" : txt==="SMOKE" ? "smoke" : txt==="SMOKE2" ? "smoke2" : "";
+  if(kind){
+    if(cell.dataset.k===kind) return;
+    cell.dataset.k = kind; cell.textContent = "";
+    if(kind!=="fire"){ const sm = document.createElement("span"); sm.className = "smk"; sm.innerHTML = "<i></i><i></i><i></i>"; cell.appendChild(sm); }
+    if(kind!=="smoke2"){ const f = document.createElement("span"); f.className = "fl"; f.textContent = "🔥"; cell.appendChild(f); }
+  } else { delete cell.dataset.k; cell.textContent = txt || ""; }
+}
+
+/* piese desenate (SVG, văzute de sus) */
+const COLORS = ["#e0a526","#2f7fd1","#c0392b","#e9eef2","#27ae60"];
+function shipSVG(theme, p, h){
+  const L = p.len, W = L*100, id = "s"+theme+p.i+(h?"h":"v")+Math.random().toString(36).slice(2,6);
+  let g = "";
+  if(theme==="vapoare"){
+    g += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3ccd3"/><stop offset=".45" stop-color="#8f9ba6"/><stop offset="1" stop-color="#4b5761"/></linearGradient></defs>`;
+    g += `<path d="M10,50 C10,30 24,25 46,24 L${W-120},23 C${W-55},25 ${W-16},40 ${W-6},50 C${W-16},60 ${W-55},75 ${W-120},77 L46,76 C24,75 10,70 10,50Z" fill="url(#${id})" stroke="#1d2730" stroke-width="3"/>`;
+    if(p.i===0){
+      g += `<rect x="30" y="30" width="${W-120}" height="40" fill="#5b666f"/><path d="M40,50 H${W-100}" stroke="#e9eef2" stroke-width="2.5" stroke-dasharray="14 10"/>`;
+      g += `<rect x="${W*0.55}" y="20" width="70" height="16" rx="3" fill="#d3dade" stroke="#1d2730" stroke-width="2"/>`;
+      for(let k=0;k<3;k++) g += `<path d="M${90+k*80},40 l14,10 l-14,10 l4,-10z" fill="#9fb0bb"/>`;
+    } else {
+      const sx = W*0.42, sw = Math.min(130, W*0.26);
+      g += `<path d="M34,50 H${W-50}" stroke="#66727c" stroke-width="2" stroke-dasharray="5 9"/>`;
+      g += `<rect x="${sx}" y="34" width="${sw}" height="32" rx="5" fill="#d6dde2" stroke="#1d2730" stroke-width="2"/><rect x="${sx+sw*0.55}" y="39" width="${sw*0.3}" height="22" rx="3" fill="#7e8a94"/>`;
+      g += `<circle cx="${sx+sw*0.25}" cy="50" r="6" fill="#39434b"/>`;
+      const tur = [W*0.2, W-95].filter(x => x<sx-20 || x>sx+sw+20);
+      tur.forEach(x => g += `<line x1="${x}" y1="50" x2="${x+(x>sx?32:-30)}" y2="50" stroke="#2b343c" stroke-width="5"/><circle cx="${x}" cy="50" r="12" fill="#a9b4bc" stroke="#2b343c" stroke-width="2.5"/>`);
+      if(p.i===3) g = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f6b74"/><stop offset="1" stop-color="#262e34"/></linearGradient></defs><path d="M10,50 C10,34 30,30 60,30 L${W-80},30 C${W-30},32 ${W-8},42 ${W-6},50 C${W-8},58 ${W-30},68 ${W-80},70 L60,70 C30,70 10,66 10,50Z" fill="url(#${id})" stroke="#11171b" stroke-width="3"/><rect x="${W*0.45}" y="40" width="46" height="20" rx="9" fill="#3a444b" stroke="#11171b" stroke-width="2"/><path d="M14,50 L2,40 M14,50 L2,60" stroke="#11171b" stroke-width="3"/>`;
+    }
+  } else if(theme==="masini"){
+    const col = COLORS[p.i%COLORS.length], dark = "#1b1f24";
+    const wheels = []; for(let x=40; x<W-30; x+= (L>=4?95:70)) wheels.push(x);
+    wheels.push(W-60);
+    wheels.forEach(x => g += `<rect x="${x-12}" y="8" width="26" height="12" rx="3" fill="${dark}"/><rect x="${x-12}" y="80" width="26" height="12" rx="3" fill="${dark}"/>`);
+    if(p.i===0 || p.i===2){ // tir / camion: remorcă + cabină
+      g += `<rect x="10" y="16" width="${W-110}" height="68" rx="6" fill="#d9dde1" stroke="${dark}" stroke-width="3"/>`;
+      g += `<path d="M24,26 H${W-130} M24,74 H${W-130}" stroke="#a7afb6" stroke-width="3"/>`;
+      g += `<rect x="${W-92}" y="18" width="84" height="64" rx="12" fill="${col}" stroke="${dark}" stroke-width="3"/><rect x="${W-40}" y="26" width="18" height="48" rx="4" fill="#24313b"/>`;
+    } else {
+      g += `<rect x="8" y="16" width="${W-16}" height="68" rx="${L>2?14:22}" fill="${col}" stroke="${dark}" stroke-width="3"/>`;
+      g += `<rect x="${W-62}" y="24" width="22" height="52" rx="6" fill="#26343f"/><rect x="${p.i===1?30:26}" y="26" width="${p.i===1?W-110:18}" height="48" rx="6" fill="${p.i===1?"rgba(38,52,63,.35)":"#26343f"}"/>`;
+      if(p.i===1) for(let x=40;x<W-80;x+=40) g += `<rect x="${x}" y="22" width="26" height="8" rx="2" fill="#26343f"/><rect x="${x}" y="70" width="26" height="8" rx="2" fill="#26343f"/>`;
+    }
+    g += `<circle cx="${W-10}" cy="26" r="5" fill="#fff6a8"/><circle cx="${W-10}" cy="74" r="5" fill="#fff6a8"/>`;
+  } else {
+    const body = "#eef3f7", edge = "#28323a";
+    if(p.i===2){ // elicopter
+      const cx = W*0.6;
+      g += `<path d="M14,50 H${cx-40}" stroke="${body}" stroke-width="10" stroke-linecap="round"/><rect x="10" y="36" width="10" height="28" rx="3" fill="${body}" stroke="${edge}" stroke-width="2"/>`;
+      g += `<ellipse cx="${cx}" cy="50" rx="58" ry="26" fill="#d34b3d" stroke="${edge}" stroke-width="3"/><ellipse cx="${cx+30}" cy="50" rx="20" ry="17" fill="#2c4a5e"/>`;
+      g += `<g><animateTransform attributeName="transform" type="rotate" from="0 ${cx} 50" to="360 ${cx} 50" dur=".35s" repeatCount="indefinite"/><rect x="${cx-95}" y="47" width="190" height="6" rx="3" fill="rgba(30,30,30,.75)"/><rect x="${cx-3}" y="-45" width="6" height="190" rx="3" fill="rgba(30,30,30,.75)"/></g><circle cx="${cx}" cy="50" r="7" fill="#333"/>`;
+    } else if(p.i===4){ // dronă
+      g += `<path d="M40,20 L160,80 M40,80 L160,20" stroke="#3b4650" stroke-width="9" stroke-linecap="round"/><rect x="78" y="36" width="44" height="28" rx="8" fill="#2f3a43" stroke="#111" stroke-width="2"/>`;
+      [[40,20],[160,80],[40,80],[160,20]].forEach(([x,y]) => g += `<circle cx="${x}" cy="${y}" r="17" fill="rgba(200,220,235,.35)" stroke="#2f3a43" stroke-width="3"/>`);
+    } else {
+      const wx = W*0.5, span = 46, ws = L>=4 ? 70 : 52;
+      g += `<path d="M${wx+ws*0.2},50 L${wx-ws*0.6},${50-span} L${wx-ws*0.95},${50-span} L${wx-ws*0.45},50 L${wx-ws*0.95},${50+span} L${wx-ws*0.6},${50+span} Z" fill="#d7dee4" stroke="${edge}" stroke-width="3"/>`;
+      g += `<path d="M44,50 L20,22 L10,22 L24,50 L10,78 L20,78 Z" fill="#d7dee4" stroke="${edge}" stroke-width="3"/>`;
+      g += `<path d="M14,50 C14,40 30,38 60,38 L${W-60},38 C${W-25},40 ${W-8},46 ${W-6},50 C${W-8},54 ${W-25},60 ${W-60},62 L60,62 C30,62 14,60 14,50Z" fill="${body}" stroke="${edge}" stroke-width="3"/>`;
+      g += `<path d="M${W-38},44 C${W-26},46 ${W-20},48 ${W-18},50 C${W-20},52 ${W-26},54 ${W-38},56Z" fill="#2c4a5e"/>`;
+      if(p.i===0||p.i===1){ g += `<ellipse cx="${wx-ws*0.1}" cy="${50-span*0.55}" rx="14" ry="6" fill="#8d99a3" stroke="${edge}" stroke-width="2"/><ellipse cx="${wx-ws*0.1}" cy="${50+span*0.55}" rx="14" ry="6" fill="#8d99a3" stroke="${edge}" stroke-width="2"/>`; }
+      if(p.i===1) for(let x=70;x<W-70;x+=22) g += `<circle cx="${x}" cy="44" r="2.5" fill="#2c4a5e"/><circle cx="${x}" cy="56" r="2.5" fill="#2c4a5e"/>`;
+      if(p.i===3) g += `<line x1="${W-6}" y1="30" x2="${W-6}" y2="70" stroke="#555" stroke-width="4"><animate attributeName="y1" values="28;72;28" dur=".15s" repeatCount="indefinite"/><animate attributeName="y2" values="72;28;72" dur=".15s" repeatCount="indefinite"/></line>`;
+    }
+  }
+  const vb = h ? `0 0 ${W} 100` : `0 0 100 ${W}`;
+  const inner = h ? g : `<g transform="translate(100,0) rotate(90)">${g}</g>`;
+  return `<svg viewBox="${vb}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}
+function isH(cells){ return cells.length<2 || cells[0][0]===cells[1][0]; }
+// list: [{key, theme, piece:{i,len}, cells, cls}]
+function renderShips(boardId, list){
+  const el = $(boardId); if(!el) return;
+  const keep = new Set();
+  list.forEach(o => {
+    if(!o.cells || !o.cells.length) return;
+    const h = isH(o.cells), r0 = Math.min(...o.cells.map(x=>x[0])), c0 = Math.min(...o.cells.map(x=>x[1]));
+    const key = o.key + "|" + r0 + "," + c0 + "|" + (h?"h":"v") + "|" + o.theme;
+    keep.add(key);
+    let d = el.querySelector(`.shp[data-key="${key}"]`);
+    if(!d){
+      d = document.createElement("div"); d.className = "shp"; d.dataset.key = key;
+      d.style.gridColumn = (c0+2) + " / span " + (h ? o.piece.len : 1);
+      d.style.gridRow = (r0+2) + " / span " + (h ? 1 : o.piece.len);
+      d.innerHTML = shipSVG(o.theme, o.piece, h);
+      el.appendChild(d);
+    }
+    const want = "shp" + (o.cls ? " "+o.cls : "");
+    if(o.cls && o.cls.indexOf("sinking")>=0 && !d.classList.contains("sinking")) d.className = want;
+    else if(!o.cls || o.cls.indexOf("sinking")<0) d.className = want;
+    else d.className = want;
+  });
+  el.querySelectorAll(".shp").forEach(d => { if(!keep.has(d.dataset.key)) d.remove(); });
 }
 
 /* ---------- flotă / așezare ---------- */
@@ -543,7 +730,7 @@ function enterPlacement(){
   S.myGrid = null; S.incoming = grid(0); S.outgoing = grid(0); S.oppSunk = [];
   S.lastIn = null; S.lastOut = null;
   $("over").classList.add("hidden");
-  buildBoard("placeBoard","place",onPlaceTap);
+  buildBoard("placeBoard","place world",onPlaceTap);
   $("placeTitle").textContent = "Așază-ți " + T().fleet + " " + T().icon;
   show("place");
   renderPlace();
@@ -576,8 +763,7 @@ function renderPlace(){
   });
   const cells = boards.placeBoard;
   for(let r=0;r<N;r++) for(let c=0;c<N;c++) paint(cells[r][c]);
-  S.fleet.forEach(p => p.cells.forEach(([r,c],k) =>
-    paint(cells[r][c], "ship" + (p.i===S.sel && !S.meReady ? " sel":""), k===0 ? p.emoji : "")));
+  renderShips("placeBoard", S.fleet.map(p => ({key:"m"+p.i, theme:S.theme, piece:p, cells:p.cells, cls: p.i===S.sel && !S.meReady ? "sel" : ""})));
   $("btnRotate").textContent = S.horiz ? "↻ Orizontal" : "↻ Vertical";
   $("btnReady").disabled = !allPlaced() || S.meReady;
   $("btnReady").textContent = S.meReady ? "✓ Gata, așteptăm…" : "✓ Sunt gata";
@@ -612,8 +798,8 @@ function myTurn(){
 function maybeStart(){
   if(S.meReady && S.oppReady && S.phase!=="game"){
     buildBoard("enemyBoard","enemy",fire);
-    buildBoard("myBoard","small",null);
-    $("enemyTitle").textContent = "Tabla lui " + oppLabel();
+    buildBoard("myBoard","persp world",null);
+    $("enemyTitle").textContent = oppLabel();
     $("gameLog").textContent = S.role==="host" ? "Începi tu! Apasă pe tabla de sus." : oppLabel() + " trage primul.";
     show("game");
     S.prevMine = null;
@@ -679,7 +865,6 @@ function applyShot(r,c,quiet){
         msg += "ți-a " + T().sunk + " " + res.sunk.name + "! " + res.sunk.emoji; buzz([100,50,250]);
         SFX.play("sunk", S.theme); FX.vignette(); if(vis) FX.explode(x,y,true); else FX.shake(12);
         FX.pop(cap(T().sunk)+"!", "Ți-a "+T().sunk+" "+res.sunk.name, "#ff6b6b");
-        res.sunk.cells.forEach(([a,b]) => boards.myBoard[a][b].classList.add("sinking"));
       } else if(res.hit){
         msg += "lovit! 💥"; buzz(150);
         SFX.play("hit"); FX.vignette(); if(vis) FX.explode(x,y,false); else FX.shake(6);
@@ -715,7 +900,6 @@ function onRes(m){
       msg += "ai " + T().sunk + " " + m.sunk.name + "! 🎉"; buzz([60,40,60]);
       SFX.play("sunk", S.theme); FX.explode(x,y,true);
       FX.pop(cap(T().sunk)+"!", String(m.sunk.name||""), "#ffd23f");
-      (m.sunk.cells||[]).forEach(([a,b]) => { const ce = boards.enemyBoard[a] && boards.enemyBoard[a][b]; if(ce) ce.classList.add("sinking"); });
     } else if(m.hit){
       msg += "lovit! 💥"; buzz(60);
       SFX.play("hit"); FX.explode(x,y,false); FX.pop("Lovit!", coord(r,c), "#ffb020");
@@ -770,34 +954,32 @@ function renderGame(){
     if(v===0) paint(E[r][c], last.trim());
     else if(v===1) paint(E[r][c], "miss"+last);
     else if(v===2) paint(E[r][c], "hit"+last, "🔥");
-    else if(v===3) paint(E[r][c], "sunk"+last);
+    else if(v===3) paint(E[r][c], "sunk"+last, "SMOKE2");
     else paint(E[r][c], "pend"+last);
   }
-  S.oppSunk.forEach(s => s.cells.forEach(([r,c],k) => { E[r][c].textContent = k===0 ? s.emoji : "✖"; }));
+  const lens = {}; T().items.forEach(([n,l],i) => lens[i] = l);
+  renderShips("enemyBoard", S.oppSunk.map(sk => ({key:"e"+sk.i, theme:S.theme, piece:{i:sk.i, len:sk.cells.length || lens[sk.i]}, cells:sk.cells, cls:"wreck sinking"})));
 
   const M = boards.myBoard;
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){
     const idx = S.myGrid[r][c], v = S.incoming[r][c];
     const last = S.lastIn && S.lastIn[0]===r && S.lastIn[1]===c ? " last" : "";
-    if(v===2){ const pi = S.fleet[idx]; const dead = pi.cells.every(([a,b]) => S.incoming[a][b]===2); paint(M[r][c], (dead?"sunk":"hit")+last, dead ? (pi.cells[0][0]===r&&pi.cells[0][1]===c ? pi.emoji : "✖") : "🔥"); }
+    if(v===2){ const pi = S.fleet[idx]; const dead = pi.cells.every(([a,b]) => S.incoming[a][b]===2); paint(M[r][c], (dead?"sunk":"hit")+last, dead ? "SMOKE2" : "SMOKE"); }
     else if(v===1) paint(M[r][c], "miss"+last);
-    else if(idx>=0) paint(M[r][c], "ship"+last, S.fleet[idx].cells[0][0]===r && S.fleet[idx].cells[0][1]===c ? S.fleet[idx].emoji : "");
     else paint(M[r][c], last.trim());
   }
+  renderShips("myBoard", S.fleet.map(p => ({key:"m"+p.i, theme:S.theme, piece:p, cells:p.cells,
+    cls: p.cells.every(([a,b]) => S.incoming[a][b]===2) ? "dead sinking" : ""})));
+  const word = {vapoare:"nave", masini:"vehicule", avioane:"aparate"}[S.theme];
+  const myLeft = S.fleet.filter(p => !p.cells.every(([a,b]) => S.incoming[a][b]===2)).length;
+  $("oppAfloat").textContent = "Căpitan · " + (T().items.length - S.oppSunk.length) + " " + word + " rămase";
+  $("myAfloat").textContent = "Comandant · " + myLeft + " " + word + " rămase";
   const ep = $("enemyPieces"); ep.innerHTML = "";
   T().items.forEach(([name,len,emoji],i) => {
     const s = document.createElement("span");
-    s.className = "pc" + (S.oppSunk.some(x => x.i===i) ? " sunkx" : "");
-    s.textContent = emoji + " " + name + " (" + len + ")";
+    s.className = "ic" + (S.oppSunk.some(x => x.i===i) ? " gone" : "");
+    s.textContent = emoji; s.title = name + " (" + len + ")";
     ep.appendChild(s);
-  });
-  const mp = $("myPieces"); mp.innerHTML = "";
-  S.fleet.forEach(p => {
-    const dead = p.cells.every(([a,b]) => S.incoming[a][b]===2);
-    const s = document.createElement("span");
-    s.className = "pc" + (dead ? " sunkx" : "");
-    s.textContent = p.emoji + " " + p.name;
-    mp.appendChild(s);
   });
 }
 
