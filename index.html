@@ -196,6 +196,28 @@
   .pc.on{border-color:var(--teal);box-shadow:0 0 10px rgba(69,230,207,.35)}
   button.okb{background:var(--teal);color:#032a24}
   #overTitle{font-size:30px!important}
+  .sweep{display:none}
+  .scope{position:relative;overflow:hidden;pointer-events:none;z-index:3;border-radius:2px}
+  .scope .beam{position:absolute;left:-50%;top:-50%;width:200%;height:200%;will-change:transform;mix-blend-mode:screen;
+    background:conic-gradient(from 0deg,rgba(60,255,200,0) 0deg,rgba(60,255,200,0) 250deg,rgba(60,255,200,.05) 290deg,rgba(70,255,210,.16) 335deg,rgba(110,255,220,.38) 356deg,rgba(220,255,245,.9) 359.4deg,rgba(60,255,200,0) 360deg)}
+  .scope .bezel{position:absolute;inset:0;width:100%;height:100%}
+  .scope .rg circle,.scope .rg line{fill:none;stroke:rgba(90,240,215,.32);stroke-width:.28}
+  .scope .rg circle:last-of-type{stroke:rgba(90,240,215,.55);stroke-width:.45}
+  .scope .tk line{stroke:rgba(140,255,230,.55)}
+  .scope .tk text{fill:rgba(160,255,235,.6);font-size:2.6px;font-family:Rajdhani,sans-serif;text-anchor:middle}
+  .scope .ctr{fill:#9fffe8}
+  .scope .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.5}
+  .board.enemy{background:radial-gradient(circle at 50% 52%,#0d3a3a 0%,#08242a 45%,#051418 100%)}
+  .board.enemy .c{box-shadow:inset 0 0 0 .5px rgba(69,230,207,.16);background-image:radial-gradient(circle,rgba(160,255,240,.3) 0 1px,transparent 1.4px)}
+  .board.enemy.off{opacity:.85}
+  .board.enemy .c.hit{background:none!important}
+  .board.enemy .c.hit::after{content:"";width:46%;height:46%;border-radius:50%;background:radial-gradient(circle,#fff 0,#ff6a4a 35%,#d11 70%);box-shadow:0 0 10px 3px rgba(255,60,40,.75),0 0 0 4px rgba(255,80,60,.25);animation:tgt 1.4s ease-in-out infinite}
+  @keyframes tgt{50%{box-shadow:0 0 16px 5px rgba(255,60,40,.9),0 0 0 7px rgba(255,80,60,.12)}}
+  .board.enemy .c.miss::after{border-color:rgba(200,255,240,.85);box-shadow:0 0 6px 1px rgba(120,255,220,.6),inset 0 0 4px rgba(120,255,220,.5);background:none;width:52%;height:52%}
+  .c.blip{animation:blip .9s ease-out}
+  @keyframes blip{0%{filter:brightness(2.6) drop-shadow(0 0 6px #aff)}100%{filter:none}}
+  .readout{display:flex;justify-content:space-between;gap:8px;font-family:Rajdhani,monospace;font-size:12px;color:rgba(150,240,225,.8);padding:4px 4px 0;letter-spacing:.6px}
+  .readout b{color:var(--teal);font-weight:700}
   .hud .icons{margin-left:auto;display:flex;gap:3px}
   .hud .ic{font-size:17px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(21,56,74,.8);border:1px solid rgba(69,230,207,.18)}
   .hud .ic.gone{opacity:.35;filter:grayscale(1);border-color:rgba(255,80,60,.5)}
@@ -288,6 +310,7 @@
     <div class="log" id="gameLog"></div>
     <div class="hud"><span class="av">🎖️</span><div><b id="enemyTitle">Adversarul</b><small id="oppAfloat"></small></div><div class="icons" id="enemyPieces"></div></div>
     <div class="board enemy" id="enemyBoard"></div>
+    <div class="readout"><span>AZ <b id="roAz">000°</b></span><span>CONTACTE <b id="roHits">0</b></span><span>TRAGERI <b id="roShots">0</b></span><span id="roMode">MOD <b>CĂUTARE</b></span></div>
     <div class="hud me"><span class="av">⚓</span><div><b>Tu</b><small id="myAfloat"></small></div></div>
     <div class="stage"><div class="board persp world" id="myBoard"></div></div>
   </section>
@@ -382,15 +405,20 @@ function renderThemePick(el){
 
 /* ---------- sunete (generate în browser, fără fișiere) ---------- */
 const SFX = (() => {
-  let ctx = null, master = null, nbuf = null;
+  let ctx = null, master = null, nbuf = null, rev = null, amb = null;
   let muted = load("bn_mute")==="1";
   function ac(){
     if(!ctx){
       const C = window.AudioContext || window.webkitAudioContext; if(!C) return null;
       ctx = new C();
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
-      master = ctx.createGain(); master.gain.value = .9;
+      master = ctx.createGain(); master.gain.value = muted ? 0 : .9;
       master.connect(comp).connect(ctx.destination);
+      // reverb generat (ecou de sală mare)
+      const len = Math.floor(ctx.sampleRate*2.4), ir = ctx.createBuffer(2,len,ctx.sampleRate);
+      for(let ch=0;ch<2;ch++){ const d = ir.getChannelData(ch); for(let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+      const conv = ctx.createConvolver(); conv.buffer = ir;
+      rev = ctx.createGain(); rev.gain.value = .55; rev.connect(conv).connect(master);
     }
     if(ctx.state==="suspended") ctx.resume();
     return ctx;
@@ -400,19 +428,20 @@ const SFX = (() => {
     const s = ctx.createBufferSource(); s.buffer = nbuf; return s;
   }
   function env(g,t,a,peak,dec){ g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+dec); }
-  function nz({type="lowpass",f0=1000,f1=200,q=1,peak=.8,a=.005,dec=.8,at=0}={}){
+  function out(g,wet){ g.connect(master); if(wet && rev){ const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(rev); } }
+  function nz({type="lowpass",f0=1000,f1=200,q=1,peak=.8,a=.005,dec=.8,at=0,wet=.15}={}){
     const t = ctx.currentTime+at, s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+a+dec);
-    env(g,t,a,peak,dec); s.connect(f).connect(g).connect(master); s.start(t, Math.random()*1.5); s.stop(t+a+dec+.1);
+    env(g,t,a,peak,dec); s.connect(f).connect(g); out(g,wet); s.start(t, Math.random()*1.5); s.stop(t+a+dec+.1);
   }
-  function tn({type="sine",f0=440,f1=0,peak=.3,a=.01,dec=.3,at=0}={}){
+  function tn({type="sine",f0=440,f1=0,peak=.3,a=.01,dec=.3,at=0,wet=.12}={}){
     const t = ctx.currentTime+at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+a+dec);
-    env(g,t,a,peak,dec); o.connect(g).connect(master); o.start(t); o.stop(t+a+dec+.05);
+    env(g,t,a,peak,dec); o.connect(g); out(g,wet); o.start(t); o.stop(t+a+dec+.05);
   }
   function boom(big,at=0){
-    nz({f0:big?4000:3000,f1:60,peak:1,dec:big?1.8:1.1,at});
-    tn({f0:big?110:95,f1:28,peak:.95,dec:big?.9:.6,at});
+    nz({f0:big?4000:3000,f1:60,peak:1,dec:big?1.8:1.1,at,wet:.45});
+    tn({f0:big?110:95,f1:28,peak:.95,dec:big?.9:.6,at,wet:.3});
     for(let i=0;i<(big?14:7);i++) nz({type:"highpass",f0:2500+Math.random()*3000,f1:1500,peak:.25+Math.random()*.25,dec:.04+Math.random()*.05,at:at+.05+Math.random()*(big?1.2:.6)});
   }
   const P = {
@@ -434,7 +463,11 @@ const SFX = (() => {
       else if(th==="masini"){ tn({f0:85,f1:45,peak:.6,dec:.18}); nz({f0:900,f1:150,peak:.45,dec:.35}); }
       else { nz({type:"bandpass",q:1.2,f0:2200,f1:300,peak:.35,dec:.7}); }
     },
-    turn(){ tn({type:"triangle",f0:880,peak:.18,dec:.12}); tn({type:"triangle",f0:1320,peak:.18,dec:.25,at:.12}); },
+    turn(){ tn({type:"triangle",f0:880,peak:.14,dec:.12,wet:.3}); tn({type:"triangle",f0:1320,peak:.14,dec:.3,at:.12,wet:.3}); },
+    ping(){ tn({f0:1480,f1:1420,peak:.07,a:.004,dec:1.3,wet:.7}); tn({f0:2960,peak:.012,a:.004,dec:.35,wet:.5}); },
+    blip(){ tn({f0:2200,peak:.03,a:.002,dec:.08,wet:.3}); },
+    lock(){ [1700,2000,2400].forEach((f,i) => tn({type:"square",f0:f,peak:.035,a:.003,dec:.05,at:i*.075,wet:.1})); tn({type:"sine",f0:2400,peak:.04,a:.003,dec:.25,at:.23,wet:.2}); },
+    alarm(){ for(let i=0;i<3;i++){ tn({type:"sawtooth",f0:660,peak:.035,a:.01,dec:.16,at:i*.36,wet:.25}); tn({type:"sawtooth",f0:440,peak:.035,a:.01,dec:.16,at:i*.36+.18,wet:.25}); } },
     tick(){ tn({f0:1200,f1:900,peak:.12,dec:.05}); },
     shuffle(){ for(let i=0;i<6;i++) tn({f0:700+i*120,peak:.08,dec:.04,at:i*.045}); },
     ready(){ tn({type:"triangle",f0:660,peak:.15,dec:.1}); tn({type:"triangle",f0:990,peak:.15,dec:.2,at:.1}); },
@@ -445,7 +478,24 @@ const SFX = (() => {
   return {
     play(name, ...args){ if(muted || !ac()) return; try{ P[name](...args); }catch(e){} },
     unlock(){ if(!muted) ac(); },
-    toggle(){ muted = !muted; store("bn_mute", muted?"1":"0"); if(!muted) ac(); return muted; },
+    toggle(){ muted = !muted; store("bn_mute", muted?"1":"0"); ac(); if(master) master.gain.setTargetAtTime(muted?0:.9, ctx.currentTime, .05); return muted; },
+    ambient(th){
+      if(!ac()) return; this.stopAmbient();
+      const t = ctx.currentTime, bus = ctx.createGain(); bus.gain.setValueAtTime(.0001,t); bus.gain.exponentialRampToValueAtTime(1,t+2.5); bus.connect(master);
+      const nodes = [];
+      const n = noiseSrc(); n.loop = true; const f = ctx.createBiquadFilter(), g = ctx.createGain();
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      if(th==="vapoare"){ f.type="lowpass"; f.frequency.value = 520; g.gain.value = .05; lfo.frequency.value = .13; lg.gain.value = .035; }
+      else if(th==="masini"){ f.type="lowpass"; f.frequency.value = 300; g.gain.value = .035; lfo.frequency.value = .07; lg.gain.value = .015; }
+      else { f.type="bandpass"; f.Q.value = .6; f.frequency.value = 900; g.gain.value = .03; lfo.frequency.value = .09; lg.gain.value = .02; }
+      lfo.connect(lg).connect(g.gain); n.connect(f).connect(g).connect(bus); n.start(); lfo.start(); nodes.push(n,lfo);
+      const hum = ctx.createOscillator(), hg = ctx.createGain(), hf = ctx.createBiquadFilter();
+      hum.type = th==="avioane" ? "triangle" : "sawtooth"; hum.frequency.value = th==="vapoare" ? 48 : th==="masini" ? 62 : 96;
+      hf.type = "lowpass"; hf.frequency.value = 180; hg.gain.value = th==="avioane" ? .008 : .012;
+      hum.connect(hf).connect(hg).connect(bus); hum.start(); nodes.push(hum);
+      amb = {bus, nodes};
+    },
+    stopAmbient(){ if(!amb || !ctx) return; const a = amb; amb = null; const t = ctx.currentTime; a.bus.gain.setTargetAtTime(.0001,t,.4); setTimeout(() => { a.nodes.forEach(n => { try{ n.stop(); }catch(e){} }); a.bus.disconnect(); }, 2000); },
     get muted(){ return muted; }
   };
 })();
@@ -536,6 +586,42 @@ const TRAIL = {vapoare:"rgba(230,240,255,.8)", masini:"rgba(120,110,100,.75)", a
 const FLIGHT_MS = 700;
 const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 
+/* ---------- radar (rază rotativă sincronizată cu sunetul) ---------- */
+const RADAR = (() => {
+  const PERIOD = 4200; let raf = 0, t0 = 0, prev = 0, angs = null, lastRo = 0;
+  function cellAngles(){
+    const el = $("enemyBoard"), sc = el && el.querySelector(".scope"); if(!sc) return null;
+    const R = sc.getBoundingClientRect(), cx = R.left+R.width/2, cy = R.top+R.height/2, a = grid(0);
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const b = boards.enemyBoard[r][c].getBoundingClientRect();
+      a[r][c] = (Math.atan2(b.left+b.width/2-cx, -(b.top+b.height/2-cy))*180/Math.PI + 360) % 360; }
+    return a;
+  }
+  function frame(now){
+    raf = requestAnimationFrame(frame);
+    if(S.phase!=="game" || !boards.enemyBoard) return;
+    const el = $("enemyBoard"), beam = el.querySelector(".scope .beam"); if(!beam) return;
+    if(!angs) angs = cellAngles();
+    const ang = ((now - t0) / PERIOD * 360) % 360;
+    beam.style.transform = `rotate(${ang}deg)`;
+    const wrapped = ang < prev;
+    if(wrapped && !document.hidden && !S.over) SFX.play("ping");
+    if(angs) for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      const v = S.outgoing[r][c]; if(!v || v===9) continue;
+      const a = angs[r][c], crossed = wrapped ? (a>=prev || a<ang) : (a>=prev && a<ang);
+      if(crossed){ const ce = boards.enemyBoard[r][c]; ce.classList.remove("blip"); void ce.offsetWidth; ce.classList.add("blip"); if(v===2||v===3) SFX.play("blip"); }
+    }
+    prev = ang;
+    if(now - lastRo > 120){ lastRo = now; const ro = $("roAz"); if(ro) ro.textContent = String(Math.round(ang)).padStart(3,"0") + "°"; }
+  }
+  return {
+    start(){ angs = null; if(!raf){ t0 = performance.now(); prev = 0; raf = requestAnimationFrame(frame); } },
+    stop(){ cancelAnimationFrame(raf); raf = 0; },
+    relayout(){ angs = null; }
+  };
+})();
+window.addEventListener("resize", () => RADAR.relayout());
+window.addEventListener("scroll", () => RADAR.relayout(), {passive:true});
+
 /* ---------- table ---------- */
 const boards = {};
 function buildBoard(id, kind, onTap){
@@ -552,7 +638,16 @@ function buildBoard(id, kind, onTap){
       cells[r][c] = put(d,r+2,c+2);
     }
   }
-  if(kind.indexOf("enemy")>=0) el.appendChild(Object.assign(document.createElement("div"), {className:"sweep"}));
+  if(kind.indexOf("enemy")>=0){
+    const sc = document.createElement("div"); sc.className = "scope";
+    let ticks = "";
+    for(let a=0;a<360;a+=5){ const long = a%30===0, r1 = long ? 45.5 : 47, rad = a*Math.PI/180;
+      ticks += `<line x1="${50+Math.sin(rad)*r1}" y1="${50-Math.cos(rad)*r1}" x2="${50+Math.sin(rad)*49}" y2="${50-Math.cos(rad)*49}" stroke-width="${long?.45:.25}"/>`;
+      if(long) ticks += `<text x="${50+Math.sin(rad)*42.3}" y="${50-Math.cos(rad)*42.3+1}">${String(a).padStart(3,"0")}</text>`; }
+    sc.innerHTML = `<div class="beam"></div><svg viewBox="0 0 100 100" class="bezel"><g class="rg"><circle cx="50" cy="50" r="12"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="49"/><line x1="50" y1="1" x2="50" y2="99"/><line x1="1" y1="50" x2="99" y2="50"/></g><g class="tk">${ticks}</g><circle cx="50" cy="50" r="1.2" class="ctr"/></svg><div class="scan"></div>`;
+    sc.style.gridRow = "2 / span 10"; sc.style.gridColumn = "2 / span 10";
+    el.appendChild(sc);
+  }
   if(onTap) el.addEventListener("click", e => {
     const d = e.target.closest(".c"); if(!d) return;
     onTap(+d.dataset.r, +d.dataset.c);
@@ -804,7 +899,7 @@ function maybeStart(){
     show("game");
     S.prevMine = null;
     renderGame();
-    buzz([40,40,40]); SFX.play("start");
+    buzz([40,40,40]); SFX.play("start"); SFX.ambient(S.theme); RADAR.start();
     FX.pop(S.role==="host" ? "Începe lupta!" : "Începe lupta!", S.role==="host" ? "Tragi primul" : oppLabel()+" trage primul", "#ffb020");
   }
 }
@@ -813,6 +908,7 @@ function fire(r,c){
   if(!isConnected()){ toast("Nu ești conectat la celălalt jucător"); return; }
   if(!myTurn()){ toast("Nu e rândul tău"); return; }
   if(S.outgoing[r][c]!==0){ toast("Ai tras deja aici"); return; }
+  SFX.play("lock");
   S.outgoing[r][c] = 9; // în așteptare
   S.lastOut = [r,c];
   S.flightEnd = performance.now() + FLIGHT_MS;
@@ -867,7 +963,7 @@ function applyShot(r,c,quiet){
         FX.pop(cap(T().sunk)+"!", "Ți-a "+T().sunk+" "+res.sunk.name, "#ff6b6b");
       } else if(res.hit){
         msg += "lovit! 💥"; buzz(150);
-        SFX.play("hit"); FX.vignette(); if(vis) FX.explode(x,y,false); else FX.shake(6);
+        SFX.play("hit"); SFX.play("alarm"); FX.vignette(); if(vis) FX.explode(x,y,false); else FX.shake(6);
         FX.pop("Ești lovit!", coord(r,c), "#ff6b6b");
       } else {
         msg += "ratat.";
@@ -915,6 +1011,7 @@ function onRes(m){
 function endGame(won){
   if(S.over) return;
   S.over = true;
+  SFX.stopAmbient();
   $("overIcon").textContent = won ? "🏆" : "😵";
   $("overTitle").textContent = won ? "Ai câștigat!" : "Ai pierdut!";
   $("overSub").textContent = won ? "Ai distrus toate piesele lui " + oppLabel() + "." : oppLabel() + " ți-a distrus toate piesele.";
@@ -953,7 +1050,7 @@ function renderGame(){
     const last = S.lastOut && S.lastOut[0]===r && S.lastOut[1]===c ? " last" : "";
     if(v===0) paint(E[r][c], last.trim());
     else if(v===1) paint(E[r][c], "miss"+last);
-    else if(v===2) paint(E[r][c], "hit"+last, "🔥");
+    else if(v===2) paint(E[r][c], "hit"+last);
     else if(v===3) paint(E[r][c], "sunk"+last, "SMOKE2");
     else paint(E[r][c], "pend"+last);
   }
@@ -970,6 +1067,9 @@ function renderGame(){
   }
   renderShips("myBoard", S.fleet.map(p => ({key:"m"+p.i, theme:S.theme, piece:p, cells:p.cells,
     cls: p.cells.every(([a,b]) => S.incoming[a][b]===2) ? "dead sinking" : ""})));
+  let hitsN = 0, shotsN = 0; for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const v = S.outgoing[r][c]; if(v) shotsN++; if(v===2||v===3) hitsN++; }
+  $("roHits").textContent = hitsN; $("roShots").textContent = shotsN;
+  $("roMode").innerHTML = "MOD <b>" + (S.over ? "OPRIT" : mine ? "ȚINTIRE" : "CĂUTARE") + "</b>";
   const word = {vapoare:"nave", masini:"vehicule", avioane:"aparate"}[S.theme];
   const myLeft = S.fleet.filter(p => !p.cells.every(([a,b]) => S.incoming[a][b]===2)).length;
   $("oppAfloat").textContent = "Căpitan · " + (T().items.length - S.oppSunk.length) + " " + word + " rămase";
