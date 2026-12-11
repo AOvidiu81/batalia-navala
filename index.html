@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b2236">
+<title>Bătălia Navală Online</title>
+<meta name="claude:search" content="Joc de Bătălie Navală (Battleship) cu teme vapoare, mașini sau avioane. Se joacă online în doi, fiecare pe telefonul lui, sau împotriva calculatorului. Table 10x10 pe fundal albastru închis, cu rachete animate, explozii, stropi și sunete.">
+<style>
+  :root{
+    --bg:#0b2236; --panel:#123552; --panel2:#18466b; --txt:#eef5fb; --muted:#9fbdd6;
+    --accent:#ffb020; --ok:#3ccf7a; --bad:#ff4d4d;
+    --cell:#1b6fa8; --cellLine:#145a8a; --ship:#c9d3dc; --shipTxt:#1a2a38;
+  }
+  body.t-masini{ --cell:#3f444c; --cellLine:#565c66; --ship:#f2c14e; --shipTxt:#2b2200; }
+  body.t-avioane{ --cell:#5fb0e6; --cellLine:#86c4ee; --ship:#ffffff; --shipTxt:#16324a; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #app{max-width:480px;margin:0 auto;padding:12px 12px 40px}
+  h1{font-size:26px;margin:6px 0 2px;text-align:center;letter-spacing:.5px}
+  h2{font-size:18px;margin:14px 0 8px}
+  .sub{color:var(--muted);text-align:center;margin:0 0 14px;font-size:14px}
+  .hidden{display:none!important}
+  .card{background:var(--panel);border-radius:14px;padding:14px;margin:10px 0}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--panel2);background:#0d2a42;color:var(--txt);outline:none}
+  input:focus{border-color:var(--accent)}
+  #codeIn{text-transform:uppercase;letter-spacing:6px;text-align:center;font-weight:700}
+  button{font:inherit;font-size:17px;font-weight:600;border:0;border-radius:12px;padding:13px 14px;cursor:pointer;color:#1b1300;background:var(--accent);width:100%}
+  button.sec{background:var(--panel2);color:var(--txt)}
+  button.okb{background:var(--ok);color:#062312}
+  button:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .mt{margin-top:10px}
+  .or{text-align:center;color:var(--muted);margin:6px 0;font-size:13px}
+  .themes{display:flex;gap:8px}
+  .theme{flex:1;background:var(--panel2);color:var(--txt);padding:10px 4px;border-radius:12px;border:2px solid transparent;font-size:14px;text-align:center}
+  .theme b{display:block;font-size:28px;line-height:1.2}
+  .theme.on{border-color:var(--accent);background:#21557f}
+  .bigcode{font-size:44px;font-weight:800;letter-spacing:10px;text-align:center;color:var(--accent);margin:6px 0}
+  .spin{display:inline-block;width:14px;height:14px;border:3px solid var(--muted);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  details{color:var(--muted);font-size:14px}
+  details summary{cursor:pointer;color:var(--txt);font-weight:600}
+  details li{margin:4px 0}
+
+  /* boards */
+  .board{display:grid;grid-template-columns:18px repeat(10,1fr);gap:2px;user-select:none;touch-action:manipulation}
+  .board .lbl{font-size:10px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .board .c{aspect-ratio:1;background:var(--cell);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:clamp(12px,4.4vw,20px);line-height:1;position:relative;box-shadow:inset 0 0 0 1px var(--cellLine)}
+  .board.enemy .c,.board.place .c{cursor:pointer}
+  .board.small{max-width:300px;margin:0 auto}
+  .board.small .c{font-size:clamp(9px,3vw,14px);border-radius:3px}
+  .c.ship{background:var(--ship);color:var(--shipTxt)}
+  .c.sel{box-shadow:inset 0 0 0 3px var(--accent)}
+  .c.miss::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(255,255,255,.85)}
+  .c.hit{background:var(--bad)!important}
+  .c.sunk{background:#6b1010!important}
+  .c.pend{animation:pulse .6s ease-in-out infinite alternate}
+  .c.last{outline:3px solid var(--accent);outline-offset:-1px;z-index:1}
+  @keyframes pulse{from{background:var(--cell)}to{background:var(--accent)}}
+  .board.enemy.off{opacity:.6}
+
+  .pieces{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .pc{background:var(--panel2);border-radius:20px;padding:6px 10px;font-size:13px;border:2px solid transparent;color:var(--txt);width:auto;font-weight:500}
+  .pc.on{border-color:var(--accent)}
+  .pc.done{opacity:.75}
+  .pc.sunkx{text-decoration:line-through;opacity:.5}
+  .status{text-align:center;font-weight:700;font-size:18px;padding:12px;border-radius:12px;background:var(--panel);margin:8px 0}
+  .status.me{background:#1e6b3e}
+  .status.wait{background:var(--panel)}
+  .log{text-align:center;color:var(--muted);min-height:20px;font-size:14px;margin:6px 0}
+  .opp{text-align:center;color:var(--muted);font-size:14px;margin:8px 0}
+  .bar{position:sticky;top:0;z-index:5}
+  #banner{background:#7a4b00;color:#fff;text-align:center;padding:8px;border-radius:10px;font-size:14px;margin:6px 0}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center;z-index:50}
+  #toast.show{opacity:1}
+  #over{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+  #over .card{max-width:380px;width:100%;text-align:center}
+  #over .big{font-size:64px}
+  /* efecte */
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+  .fx{position:absolute;left:0;top:0;transform:translate(-50%,-50%);will-change:transform,opacity}
+  .fx.proj{font-size:30px;filter:drop-shadow(0 0 8px #ffae00)}
+  .fx.puff{width:11px;height:11px;border-radius:50%}
+  .fx.part{border-radius:50%}
+  .fx.flash{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe38a 25%,#ff7a00 55%,rgba(255,60,0,0) 72%)}
+  .fx.ring{width:18px;height:18px;border-radius:50%;border:3px solid #d8f3ff}
+  .fx.target{font-size:34px;color:#ff3b3b;font-weight:900}
+  .fx.pop{left:50%;top:38%;font-size:44px;font-weight:900;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.45);white-space:nowrap;text-align:center}
+  .fx.pop small{display:block;font-size:20px;-webkit-text-stroke:1px #000}
+  .fx.vign{left:0;top:0;width:100%;height:100%;transform:none;background:radial-gradient(circle,rgba(255,0,0,0) 35%,rgba(255,0,0,.6))}
+  .fx.conf{width:9px;height:14px;border-radius:2px}
+  .c .fl{display:inline-block;animation:flick .22s ease-in-out infinite alternate;transform-origin:50% 90%}
+  @keyframes flick{from{transform:scale(.9) rotate(-4deg);filter:brightness(1)}to{transform:scale(1.1) rotate(4deg);filter:brightness(1.3)}}
+  .c.hit{background:radial-gradient(circle,#ff8a3d,#c41d1d 70%)!important}
+  .c.sinking{animation:sinkV 1.3s ease-in forwards}
+  body.t-masini .c.sinking,body.t-avioane .c.sinking{animation:sinkX 1.1s ease-in forwards}
+  @keyframes sinkV{0%{transform:none}30%{transform:rotate(-6deg)}100%{transform:translateY(5px) scale(.85);filter:brightness(.5) saturate(.4)}}
+  @keyframes sinkX{0%,100%{transform:none}20%{transform:translateX(-3px) rotate(-5deg)}40%{transform:translateX(3px) rotate(5deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px);filter:brightness(.6)}}
+  .status.me{animation:glow 1.2s ease-in-out infinite alternate}
+  @keyframes glow{from{box-shadow:0 0 0 rgba(60,207,122,0)}to{box-shadow:0 0 18px rgba(60,207,122,.75)}}
+  #mute{position:fixed;bottom:12px;right:12px;z-index:45;width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;background:rgba(18,53,82,.9);color:#fff}
+  .duo{display:flex;gap:10px;align-items:flex-start}
+  .duo .board.small{flex:0 0 58%;max-width:none;margin:0}
+  .duo .pieces{flex-direction:column;margin:0;flex:1}
+  .duo .pc,.pieces.mini .pc{font-size:12px;padding:4px 8px}
+  #scr-game h2{font-size:15px;margin:8px 0 6px}
+  .small-note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+</style>
+</head>
+<body class="t-vapoare">
+<div id="app">
+
+  <!-- HOME -->
+  <section id="scr-home">
+    <h1 id="homeTitle">🚢 Bătălia Navală</h1>
+    <p class="sub">Online, 2 jucători, fiecare pe telefonul lui</p>
+
+    <div class="card">
+      <label for="nameIn">Numele tău</label>
+      <input id="nameIn" maxlength="16" placeholder="ex. Andrei" autocomplete="off">
+    </div>
+
+    <div class="card">
+      <label>Alege tema</label>
+      <div class="themes" id="themePick"></div>
+      <button id="btnHost" class="mt">Creează joc online</button>
+      <button id="btnBot" class="sec mt">🤖 Joacă cu calculatorul</button>
+    </div>
+
+    <div class="or">sau ai primit un cod?</div>
+
+    <div class="card">
+      <label for="codeIn">Codul jocului</label>
+      <input id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off">
+      <button id="btnJoin" class="sec mt">Intră în joc</button>
+      <div id="joinErr" class="log" style="color:var(--bad)"></div>
+    </div>
+
+    <details class="card">
+      <summary>Cum se joacă</summary>
+      <ul>
+        <li>Unul creează jocul și îi trimite celuilalt linkul sau codul.</li>
+        <li>Fiecare își așază pe tablă cele 5 piese (vapoare, mașini sau avioane).</li>
+        <li>Trageți pe rând, apăsând pe tabla adversarului.</li>
+        <li>⚪ = ratat, 💥 = lovit. Când toate pătratele unei piese sunt lovite, piesa e distrusă.</li>
+        <li>Câștigă cine distruge primul toate piesele adversarului.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- WAIT -->
+  <section id="scr-wait" class="hidden">
+    <h1 id="waitTitle">Joc creat</h1>
+    <div class="card" style="text-align:center">
+      <div class="sub" style="margin:0">Codul jocului</div>
+      <div class="bigcode" id="codeOut">----</div>
+      <div class="row">
+        <button id="btnShare">📤 Trimite linkul</button>
+        <button id="btnCopy" class="sec">📋 Copiază</button>
+      </div>
+      <p class="sub mt" id="waitMsg"><span class="spin"></span>Se conectează…</p>
+    </div>
+    <button id="btnCancel" class="sec">Anulează</button>
+  </section>
+
+  <!-- PLACE -->
+  <section id="scr-place" class="hidden">
+    <div id="bannerSlot1"></div>
+    <h2 id="placeTitle">Așază-ți flota</h2>
+    <div class="sub" style="text-align:left;margin:0">Alege o piesă, apoi apasă pe tablă. Apasă din nou pe piesă ca s-o rotești.</div>
+    <div class="pieces" id="placePieces"></div>
+    <div class="board place" id="placeBoard"></div>
+    <div class="row mt">
+      <button id="btnRotate" class="sec">↻ Orizontal</button>
+      <button id="btnRandom" class="sec">🎲 Aleatoriu</button>
+    </div>
+    <button id="btnReady" class="okb mt" disabled>✓ Sunt gata</button>
+    <div class="opp" id="placeOpp"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="scr-game" class="hidden">
+    <div class="bar">
+      <div id="bannerSlot2"></div>
+      <div class="status" id="turnStatus">…</div>
+    </div>
+    <div class="log" id="gameLog"></div>
+    <h2 id="enemyTitle">Tabla adversarului</h2>
+    <div class="board enemy" id="enemyBoard"></div>
+    <div class="pieces mini" id="enemyPieces"></div>
+    <h2>Tabla ta</h2>
+    <div class="duo">
+      <div class="board small" id="myBoard"></div>
+      <div class="pieces" id="myPieces"></div>
+    </div>
+  </section>
+</div>
+
+<div id="over" class="hidden">
+  <div class="card">
+    <div class="big" id="overIcon">🏆</div>
+    <h2 id="overTitle" style="font-size:24px">Ai câștigat!</h2>
+    <p class="sub" id="overSub"></p>
+    <div id="overThemes" class="hidden">
+      <label>Tema pentru jocul următor</label>
+      <div class="themes" id="themePick2"></div>
+    </div>
+    <button id="btnAgain" class="mt">🔁 Joc nou</button>
+    <button id="btnSeeBoard" class="sec mt">Vezi tablele</button>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="fx"></div>
+<button id="mute" aria-label="Sunet">🔊</button>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- configurare ---------- */
+const N = 10, ROWS = "ABCDEFGHIJ";
+const PREFIX = "bnav-euroeco-v1-";
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const THEMES = {
+  vapoare: { label:"Vapoare", icon:"🚢", title:"Bătălia Navală", fleet:"flota", sunk:"scufundat",
+    items:[["Portavion",5,"🛳️"],["Crucișător",4,"🚢"],["Distrugător",3,"⛴️"],["Submarin",3,"🛥️"],["Vedetă",2,"🚤"]] },
+  masini: { label:"Mașini", icon:"🚗", title:"Bătălia pe Șosea", fleet:"mașinile", sunk:"distrus",
+    items:[["Tir",5,"🚛"],["Autobuz",4,"🚌"],["Camion",3,"🚚"],["Dubă",3,"🚐"],["Mașină",2,"🚗"]] },
+  avioane: { label:"Avioane", icon:"✈️", title:"Bătălia Aeriană", fleet:"avioanele", sunk:"doborât",
+    items:[["Avion cargo",5,"🛫"],["Avion de pasageri",4,"✈️"],["Elicopter",3,"🚁"],["Avion mic",3,"🛩️"],["Dronă",2,"🛸"]] }
+};
+
+/* ---------- stare ---------- */
+const S = {
+  phase:"home", role:null, code:null, theme:"vapoare", gameId:null,
+  myName:"", oppName:"",
+  fleet:[], sel:0, horiz:true,
+  meReady:false, oppReady:false,
+  myGrid:null, incoming:null, outgoing:null, oppSunk:[],
+  over:false, lastIn:null, lastOut:null
+};
+let peer = null, conn = null, reconnTimer = null;
+S.cid = (function(){ let v=null; try{ v=localStorage.getItem("bn_cid"); if(!v){ v=Math.random().toString(36).slice(2); localStorage.setItem("bn_cid", v); } }catch(e){ v=Math.random().toString(36).slice(2); } return v; })();
+
+/* ---------- utilitare ---------- */
+const $ = id => document.getElementById(id);
+const grid = v => Array.from({length:N}, () => Array(N).fill(v));
+const coord = (r,c) => ROWS[r] + (c+1);
+const rnd = n => Math.floor(Math.random()*n);
+function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+const T = () => THEMES[S.theme];
+const oppLabel = () => S.oppName || "Adversarul";
+
+function show(phase){
+  S.phase = phase;
+  ["home","wait","place","game"].forEach(p => $("scr-"+p).classList.toggle("hidden", p!==phase));
+  window.scrollTo(0,0);
+}
+function setTheme(key){
+  if(!THEMES[key]) key = "vapoare";
+  S.theme = key;
+  document.body.className = "t-"+key;
+  $("homeTitle").textContent = THEMES[key].icon + " " + THEMES[key].title;
+  document.title = THEMES[key].title + " Online";
+  renderThemePick($("themePick"));
+  renderThemePick($("themePick2"));
+}
+function renderThemePick(el){
+  el.innerHTML = "";
+  Object.keys(THEMES).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "theme" + (k===S.theme ? " on" : "");
+    const i = document.createElement("b"); i.textContent = THEMES[k].icon;
+    b.appendChild(i); b.appendChild(document.createTextNode(THEMES[k].label));
+    b.onclick = () => setTheme(k);
+    el.appendChild(b);
+  });
+}
+
+/* ---------- sunete (generate în browser, fără fișiere) ---------- */
+const SFX = (() => {
+  let ctx = null, master = null, nbuf = null;
+  let muted = load("bn_mute")==="1";
+  function ac(){
+    if(!ctx){
+      const C = window.AudioContext || window.webkitAudioContext; if(!C) return null;
+      ctx = new C();
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+      master = ctx.createGain(); master.gain.value = .9;
+      master.connect(comp).connect(ctx.destination);
+    }
+    if(ctx.state==="suspended") ctx.resume();
+    return ctx;
+  }
+  function noiseSrc(){
+    if(!nbuf){ const len = ctx.sampleRate*2; nbuf = ctx.createBuffer(1,len,ctx.sampleRate); const d = nbuf.getChannelData(0); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; }
+    const s = ctx.createBufferSource(); s.buffer = nbuf; return s;
+  }
+  function env(g,t,a,peak,dec){ g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+dec); }
+  function nz({type="lowpass",f0=1000,f1=200,q=1,peak=.8,a=.005,dec=.8,at=0}={}){
+    const t = ctx.currentTime+at, s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+a+dec);
+    env(g,t,a,peak,dec); s.connect(f).connect(g).connect(master); s.start(t, Math.random()*1.5); s.stop(t+a+dec+.1);
+  }
+  function tn({type="sine",f0=440,f1=0,peak=.3,a=.01,dec=.3,at=0}={}){
+    const t = ctx.currentTime+at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+a+dec);
+    env(g,t,a,peak,dec); o.connect(g).connect(master); o.start(t); o.stop(t+a+dec+.05);
+  }
+  function boom(big,at=0){
+    nz({f0:big?4000:3000,f1:60,peak:1,dec:big?1.8:1.1,at});
+    tn({f0:big?110:95,f1:28,peak:.95,dec:big?.9:.6,at});
+    for(let i=0;i<(big?14:7);i++) nz({type:"highpass",f0:2500+Math.random()*3000,f1:1500,peak:.25+Math.random()*.25,dec:.04+Math.random()*.05,at:at+.05+Math.random()*(big?1.2:.6)});
+  }
+  const P = {
+    launch(th){
+      if(th==="vapoare"){ tn({f0:130,f1:38,peak:.9,dec:.45}); nz({f0:2500,f1:250,peak:.7,dec:.4}); nz({type:"bandpass",q:2,f0:300,f1:1800,peak:.25,a:.08,dec:.55}); }
+      else if(th==="masini"){ nz({type:"bandpass",q:1.5,f0:250,f1:2600,peak:.4,a:.05,dec:.65}); tn({type:"sawtooth",f0:90,f1:260,peak:.05,a:.05,dec:.6}); nz({f0:1200,f1:150,peak:.4,dec:.2}); }
+      else { nz({type:"highpass",f0:600,f1:4000,peak:.35,a:.06,dec:.6}); tn({type:"sawtooth",f0:420,f1:900,peak:.04,a:.05,dec:.6}); nz({f0:1800,f1:200,peak:.45,dec:.25}); }
+    },
+    whistle(){ tn({f0:2100,f1:420,peak:.13,a:.03,dec:.68}); tn({f0:2160,f1:430,peak:.06,a:.03,dec:.68}); },
+    hit(){ boom(false); },
+    sunk(th){
+      boom(true); boom(false,.3);
+      if(th==="vapoare"){ tn({type:"sawtooth",f0:110,f1:55,peak:.06,a:.2,dec:1.6,at:.4}); for(let i=0;i<10;i++) tn({f0:180+Math.random()*200,f1:500+Math.random()*500,peak:.12,dec:.07,at:.6+i*.11+Math.random()*.05}); }
+      else if(th==="masini"){ nz({type:"highpass",f0:3500,f1:2000,peak:.5,dec:.7,at:.05}); [523,740,987,1245].forEach((f,i)=>tn({type:"square",f0:f,f1:f*.97,peak:.06,dec:.5,at:.05+i*.04})); }
+      else { tn({f0:1400,f1:160,peak:.1,a:.05,dec:1.1,at:.3}); boom(true,1.35); }
+    },
+    miss(th){
+      if(th==="vapoare"){ nz({type:"bandpass",q:.8,f0:1600,f1:350,peak:.6,dec:.55}); for(let i=0;i<5;i++) tn({f0:260+Math.random()*200,f1:700+Math.random()*400,peak:.09,dec:.06,at:.12+i*.08}); }
+      else if(th==="masini"){ tn({f0:85,f1:45,peak:.6,dec:.18}); nz({f0:900,f1:150,peak:.45,dec:.35}); }
+      else { nz({type:"bandpass",q:1.2,f0:2200,f1:300,peak:.35,dec:.7}); }
+    },
+    turn(){ tn({type:"triangle",f0:880,peak:.18,dec:.12}); tn({type:"triangle",f0:1320,peak:.18,dec:.25,at:.12}); },
+    tick(){ tn({f0:1200,f1:900,peak:.12,dec:.05}); },
+    shuffle(){ for(let i=0;i<6;i++) tn({f0:700+i*120,peak:.08,dec:.04,at:i*.045}); },
+    ready(){ tn({type:"triangle",f0:660,peak:.15,dec:.1}); tn({type:"triangle",f0:990,peak:.15,dec:.2,at:.1}); },
+    start(){ [220,277,330,440].forEach((f,i)=>tn({type:"sawtooth",f0:f,peak:.05,a:.05,dec:.9,at:i*.02})); tn({type:"square",f0:440,peak:.04,dec:.3,at:.5}); tn({type:"square",f0:587,peak:.05,dec:.6,at:.75}); },
+    win(){ [523,659,784,1047].forEach((f,i)=>tn({type:"triangle",f0:f,peak:.25,dec:i===3?1.2:.25,at:i*.15})); [659,784,1047].forEach(f=>tn({type:"square",f0:f,peak:.04,dec:1.2,at:.45})); },
+    lose(){ [392,370,349,262].forEach((f,i)=>tn({type:"sawtooth",f0:f,f1:i===3?220:f*.98,peak:.07,a:.03,dec:i===3?1.2:.35,at:i*.38})); }
+  };
+  return {
+    play(name, ...args){ if(muted || !ac()) return; try{ P[name](...args); }catch(e){} },
+    unlock(){ if(!muted) ac(); },
+    toggle(){ muted = !muted; store("bn_mute", muted?"1":"0"); if(!muted) ac(); return muted; },
+    get muted(){ return muted; }
+  };
+})();
+
+/* ---------- animații ---------- */
+const FX = (() => {
+  const layer = () => $("fx");
+  const rand = (a,b) => a + Math.random()*(b-a);
+  function el(cls,x,y,txt){ const d = document.createElement("div"); d.className = "fx "+cls; d.style.left = x+"px"; d.style.top = y+"px"; if(txt) d.textContent = txt; layer().appendChild(d); return d; }
+  function anim(d,kf,opt){ const a = d.animate(kf,opt); a.onfinish = () => d.remove(); return a; }
+  function center(cell){ const r = cell.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]; }
+  function visible(cell){ const r = cell.getBoundingClientRect(); return r.bottom>0 && r.top<innerHeight; }
+  function puff(x,y,color,size){
+    const p = el("puff",x,y); p.style.background = color; if(size){ p.style.width = p.style.height = size+"px"; }
+    anim(p,[{transform:"translate(-50%,-50%) scale(.4)",opacity:.75},{transform:`translate(-50%,-50%) translate(${rand(-10,10)}px,${rand(-18,4)}px) scale(1.8)`,opacity:0}],{duration:520,easing:"ease-out"});
+  }
+  function parts(x,y,n,colors,spread,size,dur,grav){
+    for(let i=0;i<n;i++){
+      const p = el("part",x,y); const s = size*(.5+Math.random()); p.style.width = p.style.height = s+"px";
+      p.style.background = colors[Math.floor(Math.random()*colors.length)];
+      const a = Math.random()*Math.PI*2, v = spread*(.35+Math.random()*.75);
+      anim(p,[{transform:"translate(-50%,-50%) scale(1)",opacity:1},
+              {transform:`translate(-50%,-50%) translate(${Math.cos(a)*v*.7}px,${Math.sin(a)*v*.7-grav*.3}px) scale(.8)`,opacity:.9,offset:.5},
+              {transform:`translate(-50%,-50%) translate(${Math.cos(a)*v}px,${Math.sin(a)*v+grav}px) scale(.2)`,opacity:0}],
+           {duration:dur*(.7+Math.random()*.6),easing:"cubic-bezier(.15,.7,.35,1)"});
+    }
+  }
+  function fly(x0,y0,x1,y1,emoji,ms,trail){
+    return new Promise(res => {
+      const d = el("proj",x0,y0,emoji);
+      const cx = (x0+x1)/2 + rand(-40,40), cy = Math.min(y0,y1) - 150;
+      const t0 = performance.now(); let lt = 0;
+      (function step(now){
+        const t = Math.min(1,(now-t0)/ms), e = t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2, u = 1-e;
+        const x = u*u*x0+2*u*e*cx+e*e*x1, y = u*u*y0+2*u*e*cy+e*e*y1;
+        const dx = 2*u*(cx-x0)+2*e*(x1-cx), dy = 2*u*(cy-y0)+2*e*(y1-cy);
+        const ang = Math.atan2(dy,dx)*180/Math.PI + 45, sc = 1 + .7*Math.sin(Math.PI*e);
+        d.style.left = x+"px"; d.style.top = y+"px";
+        d.style.transform = `translate(-50%,-50%) rotate(${ang}deg) scale(${sc})`;
+        if(now-lt>28){ lt = now; puff(x,y,trail); }
+        if(t<1) requestAnimationFrame(step); else { d.remove(); res(); }
+      })(t0);
+    });
+  }
+  function shake(power){
+    const k = []; for(let i=0;i<8;i++) k.push({transform:`translate(${rand(-power,power)}px,${rand(-power,power)}px)`}); k.push({transform:"none"});
+    $("app").animate(k,{duration:420,easing:"ease-out"});
+  }
+  function explode(x,y,big){
+    const f = el("flash",x,y);
+    anim(f,[{transform:"translate(-50%,-50%) scale(.3)",opacity:1},{transform:`translate(-50%,-50%) scale(${big?9:5.5})`,opacity:0}],{duration:big?650:450,easing:"ease-out"});
+    parts(x,y,big?40:22,["#fff3b0","#ffd23f","#ff9f1c","#ff5400","#e01e1e"],big?150:85,big?14:10,big?900:650,big?60:30);
+    setTimeout(() => parts(x,y,big?22:11,["#555","#777","#999","#3a3a3a"],big?110:60,big?22:15,big?1600:1100,-90),80);
+    shake(big?12:6);
+  }
+  function splash(x,y,th){
+    if(th==="vapoare"){
+      for(let i=0;i<3;i++) setTimeout(() => { const r = el("ring",x,y); anim(r,[{transform:"translate(-50%,-50%) scale(.3)",opacity:1},{transform:"translate(-50%,-50%) scale(4.5)",opacity:0}],{duration:800,easing:"ease-out"}); }, i*140);
+      parts(x,y,18,["#e6f7ff","#a8dcff","#5fb6f2","#ffffff"],60,8,750,70);
+    } else if(th==="masini"){
+      parts(x,y,16,["#a08868","#7c6a52","#c2ab8a","#5a4c3b"],55,14,900,-30);
+      parts(x,y,10,["#333","#555"],40,5,500,40);
+    } else {
+      parts(x,y,14,["#ffffff","#eef6ff","#dbe9f7"],55,20,1000,-20);
+    }
+  }
+  function target(x,y){
+    const t = el("target",x,y,"⌖");
+    anim(t,[{transform:"translate(-50%,-50%) scale(2.2) rotate(0deg)",opacity:0},{transform:"translate(-50%,-50%) scale(1) rotate(90deg)",opacity:1,offset:.35},{transform:"translate(-50%,-50%) scale(.8) rotate(180deg)",opacity:1,offset:.9},{transform:"translate(-50%,-50%) scale(.6) rotate(180deg)",opacity:0}],{duration:760,easing:"ease-out"});
+  }
+  function pop(text,sub,color){
+    const d = el("pop",0,0); d.style.left = "50%"; d.style.top = "38%"; d.style.color = color || "#fff";
+    d.textContent = text; if(sub){ const s = document.createElement("small"); s.textContent = sub; d.appendChild(s); }
+    anim(d,[{transform:"translate(-50%,-50%) scale(.2)",opacity:0},{transform:"translate(-50%,-50%) scale(1.25)",opacity:1,offset:.18},{transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.3},{transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.75},{transform:"translate(-50%,-70%) scale(.9)",opacity:0}],{duration:1500,easing:"ease-out"});
+  }
+  function vignette(){ const v = el("vign",0,0); anim(v,[{opacity:0},{opacity:1,offset:.15},{opacity:0}],{duration:700}); }
+  function confetti(){
+    const cols = ["#ffb020","#3ccf7a","#ff4d4d","#4dabff","#ffffff","#c77dff"];
+    for(let i=0;i<110;i++){
+      const x = rand(0,innerWidth), d = el("conf",x,-20); d.style.background = cols[i%cols.length];
+      anim(d,[{transform:`translate(-50%,-50%) rotate(0deg)`},{transform:`translate(${rand(-80,80)}px,${innerHeight+60}px) rotate(${rand(360,1080)}deg)`}],{duration:rand(1800,3600),delay:rand(0,900),easing:"cubic-bezier(.3,.2,.6,1)",fill:"backwards"});
+    }
+  }
+  return {center, visible, fly, explode, splash, target, pop, vignette, confetti, shake};
+})();
+const PROJ = {vapoare:"🚀", masini:"💣", avioane:"🚀"};
+const TRAIL = {vapoare:"rgba(230,240,255,.8)", masini:"rgba(120,110,100,.75)", avioane:"rgba(255,255,255,.9)"};
+const FLIGHT_MS = 700;
+const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+
+/* ---------- table ---------- */
+const boards = {};
+function buildBoard(id, kind, onTap){
+  const el = $(id); el.innerHTML = ""; el.className = "board " + kind;
+  el.appendChild(Object.assign(document.createElement("div"), {className:"lbl"}));
+  for(let c=0;c<N;c++) el.appendChild(Object.assign(document.createElement("div"), {className:"lbl", textContent:String(c+1)}));
+  const cells = grid(null);
+  for(let r=0;r<N;r++){
+    el.appendChild(Object.assign(document.createElement("div"), {className:"lbl", textContent:ROWS[r]}));
+    for(let c=0;c<N;c++){
+      const d = document.createElement("div");
+      d.className = "c"; d.dataset.r = r; d.dataset.c = c;
+      el.appendChild(d); cells[r][c] = d;
+    }
+  }
+  if(onTap) el.addEventListener("click", e => {
+    const d = e.target.closest(".c"); if(!d) return;
+    onTap(+d.dataset.r, +d.dataset.c);
+  });
+  boards[id] = cells;
+}
+function paint(cell, cls, txt){
+  const keep = cell.classList.contains("sinking") ? " sinking" : "";
+  cell.className = "c" + (cls ? " "+cls : "") + keep;
+  if(txt==="🔥"){ if(!cell.firstChild || cell.firstChild.className!=="fl"){ cell.textContent = ""; const s = document.createElement("span"); s.className = "fl"; s.textContent = "🔥"; cell.appendChild(s); } }
+  else cell.textContent = txt || "";
+}
+
+/* ---------- flotă / așezare ---------- */
+function newFleet(){ return T().items.map(([name,len,emoji],i) => ({i,name,len,emoji,cells:[],h:true})); }
+function occupancy(except){
+  const g = grid(-1);
+  S.fleet.forEach(p => { if(p.i!==except) p.cells.forEach(([r,c]) => g[r][c] = p.i); });
+  return g;
+}
+function cellsFor(len,r,c,h){
+  const a = [];
+  for(let k=0;k<len;k++){ const rr = h?r:r+k, cc = h?c+k:c; if(rr>=N||cc>=N) return null; a.push([rr,cc]); }
+  return a;
+}
+function tryPlace(p,r,c,h){
+  if(h && c+p.len>N) c = N-p.len;
+  if(!h && r+p.len>N) r = N-p.len;
+  const cells = cellsFor(p.len,r,c,h);
+  const occ = occupancy(p.i);
+  if(!cells || cells.some(([a,b]) => occ[a][b]>=0)) return false;
+  p.cells = cells; p.h = h; return true;
+}
+function noTouch(cells, occ){
+  return cells.every(([r,c]) => {
+    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+      const rr=r+dr, cc=c+dc;
+      if(rr>=0&&rr<N&&cc>=0&&cc<N&&occ[rr][cc]>=0) return false;
+    }
+    return true;
+  });
+}
+function randomFleet(items){
+  const fl = items.map(([name,len,emoji],i) => ({i,name,len,emoji,cells:[],h:true}));
+  const occ = () => { const g = grid(-1); fl.forEach(p => p.cells.forEach(([r,c]) => g[r][c] = p.i)); return g; };
+  for(let attempt=0; attempt<500; attempt++){
+    fl.forEach(p => p.cells = []);
+    let ok = true;
+    for(const p of fl){
+      let placed = false;
+      for(let t=0;t<400 && !placed;t++){
+        const h = Math.random()<.5, r = rnd(h ? N : N-p.len+1), c = rnd(h ? N-p.len+1 : N);
+        const cells = cellsFor(p.len,r,c,h);
+        if(cells && noTouch(cells, occ())){ p.cells = cells; p.h = h; placed = true; }
+      }
+      if(!placed){ ok = false; break; }
+    }
+    if(ok) break;
+  }
+  return fl;
+}
+function randomize(){
+  for(let attempt=0; attempt<500; attempt++){
+    S.fleet.forEach(p => p.cells = []);
+    let ok = true;
+    for(const p of S.fleet){
+      let placed = false;
+      for(let t=0;t<400 && !placed;t++){
+        const h = Math.random()<.5;
+        const r = rnd(h ? N : N-p.len+1), c = rnd(h ? N-p.len+1 : N);
+        const cells = cellsFor(p.len,r,c,h);
+        if(cells && noTouch(cells, occupancy(-1))){ p.cells = cells; p.h = h; placed = true; }
+      }
+      if(!placed){ ok = false; break; }
+    }
+    if(ok) return;
+  }
+}
+const allPlaced = () => S.fleet.every(p => p.cells.length===p.len);
+
+function enterPlacement(){
+  S.fleet = newFleet(); S.sel = 0; S.horiz = true;
+  S.meReady = false; S.oppReady = false; S.over = false;
+  S.myGrid = null; S.incoming = grid(0); S.outgoing = grid(0); S.oppSunk = [];
+  S.lastIn = null; S.lastOut = null;
+  $("over").classList.add("hidden");
+  buildBoard("placeBoard","place",onPlaceTap);
+  $("placeTitle").textContent = "Așază-ți " + T().fleet + " " + T().icon;
+  show("place");
+  renderPlace();
+}
+function onPlaceTap(r,c){
+  if(S.meReady){ toast("Ai apăsat deja „Sunt gata”"); return; }
+  const occ = occupancy(-99);
+  const here = occ[r][c];
+  if(here>=0 && here!==S.sel){ S.sel = here; S.horiz = S.fleet[here].h; renderPlace(); return; }
+  const p = S.fleet[S.sel];
+  if(here===S.sel){ // rotește piesa pe loc
+    const [r0,c0] = p.cells[0];
+    if(tryPlace(p,r0,c0,!p.h)){ S.horiz = p.h; } else toast("Nu are loc să se rotească aici");
+    renderPlace(); return;
+  }
+  if(!tryPlace(p,r,c,S.horiz)){ toast("Nu încape aici"); return; }
+  const next = S.fleet.find(q => q.cells.length===0);
+  if(next){ S.sel = next.i; S.horiz = next.h; }
+  buzz(15); SFX.play("tick");
+  renderPlace();
+}
+function renderPlace(){
+  const box = $("placePieces"); box.innerHTML = "";
+  S.fleet.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "pc" + (p.i===S.sel?" on":"") + (p.cells.length?" done":"");
+    b.textContent = p.emoji + " " + p.name + " (" + p.len + ")" + (p.cells.length ? " ✓" : "");
+    b.onclick = () => { if(S.meReady) return; S.sel = p.i; S.horiz = p.h; renderPlace(); };
+    box.appendChild(b);
+  });
+  const cells = boards.placeBoard;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) paint(cells[r][c]);
+  S.fleet.forEach(p => p.cells.forEach(([r,c],k) =>
+    paint(cells[r][c], "ship" + (p.i===S.sel && !S.meReady ? " sel":""), k===0 ? p.emoji : "")));
+  $("btnRotate").textContent = S.horiz ? "↻ Orizontal" : "↻ Vertical";
+  $("btnReady").disabled = !allPlaced() || S.meReady;
+  $("btnReady").textContent = S.meReady ? "✓ Gata, așteptăm…" : "✓ Sunt gata";
+  $("btnRotate").disabled = $("btnRandom").disabled = S.meReady;
+  $("placeOpp").textContent = !isConnected() ? "" :
+    S.oppReady ? "✅ " + oppLabel() + " e gata" : "⏳ " + oppLabel() + " își așază piesele…";
+}
+$("btnRotate").onclick = () => {
+  S.horiz = !S.horiz;
+  const p = S.fleet[S.sel];
+  if(p.cells.length){ const [r0,c0] = p.cells[0]; if(!tryPlace(p,r0,c0,S.horiz)){ toast("Nu are loc să se rotească aici"); S.horiz = p.h; } }
+  else p.h = S.horiz;
+  renderPlace();
+};
+$("btnRandom").onclick = () => { randomize(); SFX.play("shuffle"); renderPlace(); };
+$("btnReady").onclick = () => {
+  if(!allPlaced()) return;
+  S.meReady = true;
+  S.myGrid = occupancy(-99);
+  SFX.play("ready");
+  send({t:"ready", gameId:S.gameId});
+  renderPlace();
+  maybeStart();
+};
+
+/* ---------- joc ---------- */
+const countShots = g => g.reduce((s,row) => s + row.filter(v => v!==0).length, 0);
+function myTurn(){
+  const mine = countShots(S.outgoing), theirs = countShots(S.incoming);
+  return S.role==="host" ? mine===theirs : theirs>mine;
+}
+function maybeStart(){
+  if(S.meReady && S.oppReady && S.phase!=="game"){
+    buildBoard("enemyBoard","enemy",fire);
+    buildBoard("myBoard","small",null);
+    $("enemyTitle").textContent = "Tabla lui " + oppLabel();
+    $("gameLog").textContent = S.role==="host" ? "Începi tu! Apasă pe tabla de sus." : oppLabel() + " trage primul.";
+    show("game");
+    S.prevMine = null;
+    renderGame();
+    buzz([40,40,40]); SFX.play("start");
+    FX.pop(S.role==="host" ? "Începe lupta!" : "Începe lupta!", S.role==="host" ? "Tragi primul" : oppLabel()+" trage primul", "#ffb020");
+  }
+}
+function fire(r,c){
+  if(S.over) return;
+  if(!isConnected()){ toast("Nu ești conectat la celălalt jucător"); return; }
+  if(!myTurn()){ toast("Nu e rândul tău"); return; }
+  if(S.outgoing[r][c]!==0){ toast("Ai tras deja aici"); return; }
+  S.outgoing[r][c] = 9; // în așteptare
+  S.lastOut = [r,c];
+  S.flightEnd = performance.now() + FLIGHT_MS;
+  send({t:"shot", r, c, gameId:S.gameId});
+  SFX.play("launch", S.theme);
+  const [x1,y1] = FX.center(boards.enemyBoard[r][c]);
+  FX.fly(innerWidth/2, innerHeight+30, x1, y1, PROJ[S.theme], FLIGHT_MS, TRAIL[S.theme]);
+  renderGame();
+}
+function resultFor(r,c){
+  const idx = S.myGrid[r][c];
+  const res = {t:"res", r, c, hit: idx>=0, gameId:S.gameId};
+  if(idx>=0){
+    const p = S.fleet[idx];
+    if(p.cells.every(([a,b]) => S.incoming[a][b]===2)) res.sunk = {i:p.i, name:p.name, emoji:p.emoji, cells:p.cells};
+  }
+  res.lost = S.fleet.every(p => p.cells.every(([a,b]) => S.incoming[a][b]===2));
+  return res;
+}
+function onShot(r,c,quiet){
+  if(!S.myGrid) return;
+  if(r<0||r>=N||c<0||c>=N) return;
+  if(!quiet && S.incoming[r][c]===0){
+    const key = r+","+c, gid = S.gameId;
+    S.pendingIn = S.pendingIn || new Set();
+    if(S.pendingIn.has(key)) return;
+    S.pendingIn.add(key);
+    const cell = boards.myBoard && boards.myBoard[r][c];
+    SFX.play("whistle");
+    if(cell){
+      const [x,y] = FX.center(cell);
+      if(FX.visible(cell)){ FX.target(x,y); FX.fly(innerWidth/2, -30, x, y, PROJ[S.theme], FLIGHT_MS-40, TRAIL[S.theme]); }
+    }
+    setTimeout(() => { S.pendingIn.delete(key); if(S.gameId===gid) applyShot(r,c,false); }, FLIGHT_MS);
+    return;
+  }
+  applyShot(r,c,quiet);
+}
+function applyShot(r,c,quiet){
+  if(!S.myGrid) return;
+  if(S.incoming[r][c]===0){
+    const idx = S.myGrid[r][c];
+    S.incoming[r][c] = idx>=0 ? 2 : 1;
+    S.lastIn = [r,c];
+    const res = resultFor(r,c);
+    if(!quiet){
+      let msg = oppLabel() + " a tras în " + coord(r,c) + ": ";
+      const cell = boards.myBoard[r][c], [x,y] = FX.center(cell), vis = FX.visible(cell);
+      if(res.sunk){
+        msg += "ți-a " + T().sunk + " " + res.sunk.name + "! " + res.sunk.emoji; buzz([100,50,250]);
+        SFX.play("sunk", S.theme); FX.vignette(); if(vis) FX.explode(x,y,true); else FX.shake(12);
+        FX.pop(cap(T().sunk)+"!", "Ți-a "+T().sunk+" "+res.sunk.name, "#ff6b6b");
+        res.sunk.cells.forEach(([a,b]) => boards.myBoard[a][b].classList.add("sinking"));
+      } else if(res.hit){
+        msg += "lovit! 💥"; buzz(150);
+        SFX.play("hit"); FX.vignette(); if(vis) FX.explode(x,y,false); else FX.shake(6);
+        FX.pop("Ești lovit!", coord(r,c), "#ff6b6b");
+      } else {
+        msg += "ratat.";
+        SFX.play("miss", S.theme); if(vis) FX.splash(x,y,S.theme);
+      }
+      $("gameLog").textContent = msg;
+    }
+    if(res.lost) setTimeout(() => endGame(false), quiet ? 0 : 1400);
+    send(res);
+  } else send(resultFor(r,c));
+  renderGame();
+}
+function onRes(m){
+  if(!S.outgoing) return;
+  const {r,c} = m;
+  if(r<0||r>=N||c<0||c>=N) return;
+  const wait = (S.flightEnd||0) - performance.now();
+  if(S.outgoing[r][c]===9 && wait>0){ const gid = S.gameId; setTimeout(() => { if(S.gameId===gid) onRes(m); }, wait); return; }
+  const fresh = S.outgoing[r][c]===9 || S.outgoing[r][c]===0;
+  if(S.outgoing[r][c]!==3) S.outgoing[r][c] = m.hit ? 2 : 1;
+  if(m.sunk && Array.isArray(m.sunk.cells) && !S.oppSunk.some(s => s.i===m.sunk.i)){
+    const cells = m.sunk.cells.filter(x => Array.isArray(x) && x[0]>=0 && x[0]<N && x[1]>=0 && x[1]<N);
+    S.oppSunk.push({i:m.sunk.i, name:String(m.sunk.name||""), emoji:String(m.sunk.emoji||""), cells});
+    cells.forEach(([a,b]) => S.outgoing[a][b] = 3);
+  }
+  if(fresh){
+    let msg = coord(r,c) + ": ";
+    const [x,y] = FX.center(boards.enemyBoard[r][c]);
+    if(m.sunk){
+      msg += "ai " + T().sunk + " " + m.sunk.name + "! 🎉"; buzz([60,40,60]);
+      SFX.play("sunk", S.theme); FX.explode(x,y,true);
+      FX.pop(cap(T().sunk)+"!", String(m.sunk.name||""), "#ffd23f");
+      (m.sunk.cells||[]).forEach(([a,b]) => { const ce = boards.enemyBoard[a] && boards.enemyBoard[a][b]; if(ce) ce.classList.add("sinking"); });
+    } else if(m.hit){
+      msg += "lovit! 💥"; buzz(60);
+      SFX.play("hit"); FX.explode(x,y,false); FX.pop("Lovit!", coord(r,c), "#ffb020");
+    } else {
+      msg += "ratat.";
+      SFX.play("miss", S.theme); FX.splash(x,y,S.theme); FX.pop("Ratat", coord(r,c), "#bfe3ff");
+    }
+    $("gameLog").textContent = msg;
+  }
+  if(m.lost) setTimeout(() => endGame(true), fresh ? 1400 : 0);
+  renderGame();
+}
+function endGame(won){
+  if(S.over) return;
+  S.over = true;
+  $("overIcon").textContent = won ? "🏆" : "😵";
+  $("overTitle").textContent = won ? "Ai câștigat!" : "Ai pierdut!";
+  $("overSub").textContent = won ? "Ai distrus toate piesele lui " + oppLabel() + "." : oppLabel() + " ți-a distrus toate piesele.";
+  $("overThemes").classList.toggle("hidden", S.role!=="host");
+  renderThemePick($("themePick2"));
+  renderGame();
+  if(won){ SFX.play("win"); FX.confetti(); buzz([80,60,80,60,200]); }
+  else { SFX.play("lose"); buzz(500); }
+  setTimeout(() => $("over").classList.remove("hidden"), 700);
+}
+$("btnSeeBoard").onclick = () => $("over").classList.add("hidden");
+$("btnAgain").onclick = () => {
+  if(S.role==="host") newRound();
+  else { send({t:"again"}); toast("Am cerut joc nou…"); }
+};
+function newRound(){
+  S.gameId = Date.now().toString(36) + rnd(1e6).toString(36);
+  enterPlacement();
+  sendHello();
+}
+
+function renderGame(){
+  if(S.phase!=="game") return;
+  const mine = myTurn();
+  const st = $("turnStatus");
+  if(mine && S.prevMine===false && !S.over) setTimeout(() => { if(myTurn() && !S.over) SFX.play("turn"); }, 900);
+  S.prevMine = mine;
+  if(S.over){ st.textContent = "Joc terminat"; st.className = "status"; }
+  else if(mine){ st.textContent = "🎯 Rândul tău! Alege o țintă"; st.className = "status me"; }
+  else { st.textContent = "⏳ Trage " + oppLabel() + "…"; st.className = "status wait"; }
+  $("enemyBoard").classList.toggle("off", !mine || S.over);
+
+  const E = boards.enemyBoard;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const v = S.outgoing[r][c];
+    const last = S.lastOut && S.lastOut[0]===r && S.lastOut[1]===c ? " last" : "";
+    if(v===0) paint(E[r][c], last.trim());
+    else if(v===1) paint(E[r][c], "miss"+last);
+    else if(v===2) paint(E[r][c], "hit"+last, "🔥");
+    else if(v===3) paint(E[r][c], "sunk"+last);
+    else paint(E[r][c], "pend"+last);
+  }
+  S.oppSunk.forEach(s => s.cells.forEach(([r,c],k) => { E[r][c].textContent = k===0 ? s.emoji : "✖"; }));
+
+  const M = boards.myBoard;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const idx = S.myGrid[r][c], v = S.incoming[r][c];
+    const last = S.lastIn && S.lastIn[0]===r && S.lastIn[1]===c ? " last" : "";
+    if(v===2){ const pi = S.fleet[idx]; const dead = pi.cells.every(([a,b]) => S.incoming[a][b]===2); paint(M[r][c], (dead?"sunk":"hit")+last, dead ? (pi.cells[0][0]===r&&pi.cells[0][1]===c ? pi.emoji : "✖") : "🔥"); }
+    else if(v===1) paint(M[r][c], "miss"+last);
+    else if(idx>=0) paint(M[r][c], "ship"+last, S.fleet[idx].cells[0][0]===r && S.fleet[idx].cells[0][1]===c ? S.fleet[idx].emoji : "");
+    else paint(M[r][c], last.trim());
+  }
+  const ep = $("enemyPieces"); ep.innerHTML = "";
+  T().items.forEach(([name,len,emoji],i) => {
+    const s = document.createElement("span");
+    s.className = "pc" + (S.oppSunk.some(x => x.i===i) ? " sunkx" : "");
+    s.textContent = emoji + " " + name + " (" + len + ")";
+    ep.appendChild(s);
+  });
+  const mp = $("myPieces"); mp.innerHTML = "";
+  S.fleet.forEach(p => {
+    const dead = p.cells.every(([a,b]) => S.incoming[a][b]===2);
+    const s = document.createElement("span");
+    s.className = "pc" + (dead ? " sunkx" : "");
+    s.textContent = p.emoji + " " + p.name;
+    mp.appendChild(s);
+  });
+}
+
+/* ---------- rețea (PeerJS / WebRTC) ---------- */
+const isConnected = () => !!(conn && conn.open);
+function send(m){ if(isConnected()){ try{ conn.send(m); }catch(e){} } }
+function sendHello(){
+  const shots = [];
+  if(S.outgoing) for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(S.outgoing[r][c]!==0) shots.push([r,c]);
+  send({t:"hello", v:1, role:S.role, name:S.myName, theme: S.role==="host" ? S.theme : undefined,
+        gameId:S.gameId, ready:S.meReady, shots});
+}
+function setBanner(msg){
+  ["bannerSlot1","bannerSlot2"].forEach(id => {
+    const slot = $(id); slot.innerHTML = "";
+    if(msg){ const b = document.createElement("div"); b.style.cssText = "background:#7a4b00;color:#fff;text-align:center;padding:8px;border-radius:10px;font-size:14px;margin:6px 0"; b.textContent = msg; slot.appendChild(b); }
+  });
+}
+function newPeer(id){
+  if(typeof window.Peer!=="function"){ throw new Error("nopeer"); }
+  return id ? new window.Peer(id, {debug:0}) : new window.Peer({debug:0});
+}
+function attach(c){
+  if(S.role==="host"){
+    const cid = c.metadata && c.metadata.cid ? String(c.metadata.cid) : "";
+    if(!S.guestCid || !isConnected()) S.guestCid = cid;
+  }
+  if(S.role==="host" && isConnected() && conn!==c && (c.metadata && c.metadata.cid)!==S.guestCid){
+    c.on("open", () => { try{ c.send({t:"full"}); }catch(e){} setTimeout(() => c.close(), 800); });
+    return;
+  }
+  const old = conn; conn = c;
+  if(old && old!==c){ try{ old.close(); }catch(e){} }
+  c.on("open", () => { if(conn!==c) return; setBanner(""); sendHello(); if(S.phase==="place") renderPlace(); renderGame(); });
+  c.on("data", m => { if(conn===c) onMsg(m); });
+  c.on("close", () => { if(conn===c) onLost(); });
+  c.on("error", () => { if(conn===c) onLost(); });
+}
+function onLost(){
+  if(S.phase==="home") return;
+  if(S.phase==="wait") return;
+  setBanner("⚠️ Conexiunea cu " + oppLabel() + " s-a pierdut. Se încearcă reconectarea…");
+  if(S.phase==="place") renderPlace();
+  renderGame();
+}
+
+function startHost(){
+  if(bot){ bot.close(); bot = null; conn = null; }
+  S.role = "host";
+  S.code = Array.from({length:4}, () => CODE_CHARS[rnd(CODE_CHARS.length)]).join("");
+  S.gameId = Date.now().toString(36) + rnd(1e6).toString(36);
+  $("codeOut").textContent = S.code;
+  $("waitTitle").textContent = T().icon + " " + T().title;
+  $("waitMsg").innerHTML = '<span class="spin"></span>Se conectează…';
+  show("wait");
+  try{ peer = newPeer(PREFIX + S.code); }catch(e){ failHome("Nu s-a putut încărca jocul online. Verifică internetul și reîncarcă pagina."); return; }
+  peer.on("open", () => { $("waitMsg").innerHTML = '<span class="spin"></span>Se așteaptă al doilea jucător…'; });
+  peer.on("connection", c => attach(c));
+  peer.on("disconnected", () => { setTimeout(() => { if(peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
+  peer.on("error", e => {
+    if(e.type==="unavailable-id"){ try{ peer.destroy(); }catch(x){} startHost(); return; }
+    if(S.phase==="wait" && !isConnected() && (e.type==="network"||e.type==="server-error"||e.type==="socket-error"||e.type==="browser-incompatible"))
+      $("waitMsg").textContent = "Nu mă pot conecta la serverul de joc (" + e.type + "). Verifică internetul.";
+  });
+}
+function startJoin(code){
+  if(bot){ bot.close(); bot = null; conn = null; }
+  S.role = "guest"; S.code = code; S.gameId = null;
+  $("joinErr").textContent = "";
+  $("btnJoin").disabled = true; $("btnJoin").textContent = "Se conectează…";
+  try{ peer = newPeer(); }catch(e){ failHome("Nu s-a putut încărca jocul online. Verifică internetul și reîncarcă pagina."); return; }
+  let joined = false;
+  peer.on("open", () => attach(peer.connect(PREFIX + code, {reliable:true, metadata:{cid:S.cid}})));
+  peer.on("disconnected", () => { setTimeout(() => { if(peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
+  peer.on("error", e => {
+    if(S.phase==="home"){
+      failHome(e.type==="peer-unavailable" ? "Nu am găsit jocul " + code + ". Verifică codul sau cere un cod nou." :
+               "Nu mă pot conecta (" + e.type + "). Verifică internetul.");
+    }
+  });
+  // repornește conexiunea automat dacă se pierde (telefon blocat, schimbare rețea)
+  clearInterval(reconnTimer);
+  reconnTimer = setInterval(() => {
+    if(S.role!=="guest" || S.phase==="home" || isConnected() || !peer || peer.destroyed) return;
+    if(peer.disconnected){ try{ peer.reconnect(); }catch(e){} return; }
+    attach(peer.connect(PREFIX + S.code, {reliable:true, metadata:{cid:S.cid}}));
+  }, 4000);
+}
+function failHome(msg){
+  try{ peer && peer.destroy(); }catch(e){}
+  peer = null; conn = null; clearInterval(reconnTimer);
+  S.role = null;
+  $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră în joc";
+  show("home");
+  $("joinErr").textContent = msg;
+}
+
+function onMsg(m){
+  if(!m || typeof m!=="object") return;
+  switch(m.t){
+    case "hello": {
+      S.oppName = String(m.name||"").slice(0,16);
+      if(S.role==="guest"){
+        if(m.theme && THEMES[m.theme]) setTheme(m.theme);
+        if(m.gameId!==S.gameId || S.phase==="home"){
+          S.gameId = m.gameId;
+          $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră în joc";
+          enterPlacement();
+          sendHello();
+          return;
+        }
+      } else { // host
+        if(S.phase==="wait"){ enterPlacement(); sendHello(); return; }
+        if(m.gameId!==S.gameId){ toast(oppLabel() + " a reintrat — începem o rundă nouă"); newRound(); return; }
+      }
+      // reluare după reconectare: aceeași rundă
+      if(m.ready && !S.oppReady){ S.oppReady = true; maybeStart(); }
+      if(Array.isArray(m.shots) && S.myGrid) m.shots.forEach(s => Array.isArray(s) && onShot(+s[0], +s[1], true));
+      if(S.phase==="place") renderPlace();
+      renderGame();
+      break;
+    }
+    case "ready":
+      if(m.gameId!==S.gameId) return;
+      S.oppReady = true;
+      if(S.phase==="place") renderPlace();
+      maybeStart();
+      break;
+    case "shot":
+      if(m.gameId!==S.gameId) return;
+      onShot(+m.r, +m.c, false);
+      break;
+    case "res":
+      if(m.gameId!==S.gameId) return;
+      onRes({r:+m.r, c:+m.c, hit:!!m.hit, sunk:m.sunk, lost:!!m.lost});
+      break;
+    case "again":
+      if(S.role==="host"){ toast(oppLabel() + " vrea joc nou"); newRound(); }
+      break;
+    case "full":
+      failHome("Jocul " + S.code + " are deja doi jucători.");
+      break;
+  }
+}
+
+/* ---------- adversar: calculatorul ---------- */
+function makeBot(){
+  const B = {gameId:null, fleet:null, grid:null, hits:null, know:null, over:false, timers:[]};
+  const later = (fn,ms) => B.timers.push(setTimeout(fn,ms));
+  const toHost = m => later(() => { if(conn===bot) onMsg(JSON.parse(JSON.stringify(m))); }, 60);
+  function reset(gid){
+    B.timers.forEach(clearTimeout); B.timers = [];
+    B.gameId = gid; B.over = false;
+    B.fleet = randomFleet(T().items);
+    B.grid = grid(-1); B.fleet.forEach(p => p.cells.forEach(([r,c]) => B.grid[r][c] = p.i));
+    B.hits = grid(0); B.know = grid(0);
+  }
+  function pickShot(){
+    const K = B.know, ok = (r,c) => r>=0&&r<N&&c>=0&&c<N&&K[r][c]===0;
+    const open = []; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(K[r][c]===2) open.push([r,c]);
+    if(open.length){
+      if(open.length>1){
+        const sameR = open.every(x => x[0]===open[0][0]), sameC = open.every(x => x[1]===open[0][1]);
+        if(sameR || sameC){
+          const cand = [];
+          if(sameR){ const r = open[0][0], cs = open.map(x=>x[1]); cand.push([r,Math.min(...cs)-1],[r,Math.max(...cs)+1]); }
+          else { const c = open[0][1], rs = open.map(x=>x[0]); cand.push([Math.min(...rs)-1,c],[Math.max(...rs)+1,c]); }
+          const good = cand.filter(([r,c]) => ok(r,c)); if(good.length) return good[rnd(good.length)];
+        }
+      }
+      const adj = [];
+      open.forEach(([r,c]) => [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => ok(r+dr,c+dc) && adj.push([r+dr,c+dc])));
+      if(adj.length) return adj[rnd(adj.length)];
+    }
+    const par = [], all = [];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(ok(r,c)){ all.push([r,c]); if((r+c)%2===0) par.push([r,c]); }
+    const pool = par.length ? par : all; return pool[rnd(pool.length)];
+  }
+  const bot = {
+    open:true, close(){ this.open = false; B.timers.forEach(clearTimeout); },
+    send(m){
+      if(!m || !this.open) return;
+      if(m.t==="hello"){
+        if(m.gameId && m.gameId!==B.gameId){ reset(m.gameId); later(() => toHost({t:"ready", gameId:B.gameId}), 900 + rnd(900)); }
+        return;
+      }
+      if(m.gameId!==B.gameId || B.over) return;
+      if(m.t==="shot"){
+        const {r,c} = m; if(B.hits[r][c]) return;
+        B.hits[r][c] = 1;
+        const idx = B.grid[r][c], res = {t:"res", r, c, hit: idx>=0, gameId:B.gameId};
+        if(idx>=0){ const p = B.fleet[idx]; if(p.cells.every(([a,b]) => B.hits[a][b])) res.sunk = {i:p.i, name:p.name, emoji:p.emoji, cells:p.cells}; }
+        res.lost = B.fleet.every(p => p.cells.every(([a,b]) => B.hits[a][b]));
+        later(() => toHost(res), 250);
+        if(res.lost){ B.over = true; return; }
+        later(() => { const [rr,cc] = pickShot(); B.last = [rr,cc]; toHost({t:"shot", r:rr, c:cc, gameId:B.gameId}); }, 2300 + rnd(900));
+      } else if(m.t==="res"){
+        B.know[m.r][m.c] = m.hit ? 2 : 1;
+        if(m.sunk) m.sunk.cells.forEach(([a,b]) => B.know[a][b] = 3);
+        if(m.lost) B.over = true;
+      }
+    }
+  };
+  return bot;
+}
+let bot = null;
+function startBot(){
+  S.role = "host"; S.code = null; S.oppName = "Calculatorul";
+  S.gameId = Date.now().toString(36) + rnd(1e6).toString(36);
+  try{ peer && peer.destroy(); }catch(e){} peer = null;
+  bot = makeBot(); conn = bot;
+  enterPlacement();
+  sendHello();
+}
+
+/* ---------- ecranul de start ---------- */
+function myNameOrDefault(){ const n = $("nameIn").value.trim().slice(0,16); return n || "Jucător"; }
+$("btnBot").onclick = () => { S.myName = myNameOrDefault(); store("bn_name", S.myName); store("bn_theme", S.theme); startBot(); };
+$("btnHost").onclick = () => { S.myName = myNameOrDefault(); store("bn_name", S.myName); store("bn_theme", S.theme); startHost(); };
+$("btnJoin").onclick = () => {
+  const code = $("codeIn").value.trim().toUpperCase();
+  if(code.length!==4){ $("joinErr").textContent = "Codul are 4 caractere."; return; }
+  S.myName = myNameOrDefault(); store("bn_name", S.myName);
+  startJoin(code);
+};
+$("codeIn").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""); });
+const shareLink = () => location.origin + location.pathname + "?join=" + S.code;
+$("btnShare").onclick = async () => {
+  const text = "Hai la " + T().title + "! " + T().icon + " Codul jocului: " + S.code;
+  if(navigator.share){ try{ await navigator.share({title:T().title, text, url:shareLink()}); return; }catch(e){ if(e && e.name==="AbortError") return; } }
+  copyLink();
+};
+async function copyLink(){
+  const txt = shareLink();
+  try{ await navigator.clipboard.writeText(txt); toast("Link copiat"); }
+  catch(e){ prompt("Copiază linkul:", txt); }
+}
+$("btnCopy").onclick = copyLink;
+$("btnCancel").onclick = () => { try{ peer && peer.destroy(); }catch(e){} peer = null; conn = null; S.role = null; show("home"); };
+
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState==="visible" && peer && !peer.destroyed && peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+});
+window.addEventListener("beforeunload", e => { if(S.phase==="place"||S.phase==="game"){ e.preventDefault(); e.returnValue = ""; } });
+
+$("mute").textContent = SFX.muted ? "🔇" : "🔊";
+$("mute").onclick = () => { const m = SFX.toggle(); $("mute").textContent = m ? "🔇" : "🔊"; if(!m) SFX.play("tick"); };
+document.addEventListener("pointerdown", () => SFX.unlock(), {capture:true});
+
+// inițializare
+setTheme(THEMES[load("bn_theme")] ? load("bn_theme") : "vapoare");
+$("nameIn").value = load("bn_name") || "";
+const qp = new URLSearchParams(location.search).get("join");
+if(qp){ $("codeIn").value = qp.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4); setTimeout(() => $("nameIn").focus(), 200); }
+if(typeof window.Peer!=="function") $("joinErr").textContent = "Jocul online nu s-a încărcat aici. Poți juca cu calculatorul.";
+})();
+</script>
+</body>
+</html>
