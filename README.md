@@ -2,7 +2,7 @@
 
 Joc de Bătălie Navală pentru 2 jucători, fiecare pe telefonul lui, sau împotriva calculatorului.
 
-- Teme: vapoare, mașini sau avioane
+- Flotă: portavion, crucișător, distrugător, submarin, vedetă
 - Sunete și animații (rachete, explozii, stropi)
 - Conexiune directă între telefoane (WebRTC prin PeerJS), fără cont și fără server propriu
 

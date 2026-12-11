@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#06141c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Bătălia Navală Online</title>
 <meta name="claude:search" content="Joc de Bătălie Navală (Battleship) cu teme vapoare, mașini sau avioane. Se joacă online în doi, fiecare pe telefonul lui, sau împotriva calculatorului. Table 10x10 pe fundal albastru închis, cu rachete animate, explozii, stropi și sunete.">
 <style>
@@ -218,6 +218,53 @@
   @keyframes blip{0%{filter:brightness(2.6) drop-shadow(0 0 6px #aff)}100%{filter:none}}
   .readout{display:flex;justify-content:space-between;gap:8px;font-family:Rajdhani,monospace;font-size:12px;color:rgba(150,240,225,.8);padding:4px 4px 0;letter-spacing:.6px}
   .readout b{color:var(--teal);font-weight:700}
+  /* ===== start premium ===== */
+  .hero{position:relative;height:330px;margin:-12px -12px 4px;overflow:hidden;border-radius:0 0 28px 28px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .hero-sky{position:absolute;inset:0;background:linear-gradient(180deg,#0a1824 0%,#123247 35%,#1d5068 62%,#2b6c84 100%)}
+  .hero-sea{position:absolute;inset:0;opacity:.6;background:
+     repeating-linear-gradient(172deg,rgba(255,255,255,.08) 0 2px,transparent 2px 16px),
+     repeating-linear-gradient(8deg,rgba(255,255,255,.05) 0 1px,transparent 1px 21px),
+     radial-gradient(ellipse at 70% 120%,rgba(120,220,230,.35),transparent 60%);animation:heroSea 14s linear infinite}
+  @keyframes heroSea{to{background-position:120px 60px,-90px 50px,0 0}}
+  .hero-radar{position:absolute;width:520px;height:520px;left:50%;top:58%;transform:translate(-50%,-50%);border-radius:50%;
+     background:repeating-radial-gradient(circle,transparent 0 58px,rgba(90,240,215,.16) 58px 59px),
+       linear-gradient(90deg,transparent calc(50% - .5px),rgba(90,240,215,.14) calc(50% - .5px) calc(50% + .5px),transparent 0),
+       linear-gradient(0deg,transparent calc(50% - .5px),rgba(90,240,215,.14) calc(50% - .5px) calc(50% + .5px),transparent 0);overflow:hidden}
+  .hero-radar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 290deg,rgba(80,255,210,.1) 330deg,rgba(150,255,230,.45) 359deg,transparent 360deg);animation:sweep 5s linear infinite;mix-blend-mode:screen}
+  .hero-ship{position:absolute;left:52%;top:66%;width:310px;height:72px;transform:translate(-50%,-50%) rotate(-13deg);z-index:2}
+  .hero-ship.two{left:16%;top:40%;width:150px;height:40px;transform:translate(-50%,-50%) rotate(-13deg) ;opacity:.75;filter:blur(.4px)}
+  .hero-ship .shp{position:absolute;inset:0}
+  .hero-title{position:absolute;left:0;right:0;top:26px;text-align:center;z-index:3;padding:0 12px}
+  .hero-title .kicker{font-family:Rajdhani,sans-serif;font-weight:700;font-size:12px;letter-spacing:4px;color:#7ff3df;text-shadow:0 0 10px rgba(69,230,207,.6)}
+  .hero-title h1{font-family:"Black Ops One",Rajdhani,sans-serif;font-weight:400;font-size:clamp(34px,10.5vw,46px);line-height:1.02;margin:6px 0 10px;letter-spacing:1.5px;
+     background:linear-gradient(180deg,#ffffff 0%,#d7eef0 45%,#8fb8c2 52%,#e9f6f7 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(69,230,207,.35));text-shadow:none}
+  .hero-title .tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .hero-title .tags span{font-family:Rajdhani,sans-serif;font-weight:600;font-size:12px;padding:3px 10px;border-radius:20px;background:rgba(6,20,28,.55);border:1px solid rgba(127,243,223,.3);color:#cdf7ef;backdrop-filter:blur(4px)}
+  .card.glass{background:linear-gradient(180deg,rgba(25,64,84,.55),rgba(10,30,40,.75));backdrop-filter:blur(10px);border:1px solid rgba(127,243,223,.16);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+  button.prim{background:linear-gradient(180deg,#ffbf5e 0%,#ff8a2a 55%,#e8661a 100%);color:#2a1300;box-shadow:0 6px 18px rgba(255,130,40,.35),inset 0 1px 0 rgba(255,255,255,.5);font-size:18px;letter-spacing:.5px}
+  button.prim:active,button.sec:active{transform:translateY(1px)}
+  button.sec{background:linear-gradient(180deg,rgba(35,85,105,.9),rgba(20,55,72,.9));border:1px solid rgba(127,243,223,.22);color:#e6f6f4}
+  /* ===== nave: valuri, spumă, legănare ===== */
+  .board.world .shp:not(.dead) svg{animation:bob 4.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(1.2px) rotate(.5deg)}}
+  .board.world .shp:not(.dead)::before,.hero-ship .shp::before{content:"";position:absolute;pointer-events:none;filter:blur(1.5px);
+     background:linear-gradient(to left,rgba(255,255,255,.65),rgba(255,255,255,.12) 60%,rgba(255,255,255,0));animation:foam 1.6s ease-in-out infinite}
+  .board.world .shp.h::before,.hero-ship .shp::before{right:94%;top:24%;height:52%;width:55%;clip-path:polygon(0 0,100% 34%,100% 66%,0 100%)}
+  .board.world .shp.v::before{bottom:94%;left:24%;width:52%;height:55%;clip-path:polygon(0 0,100% 0,66% 100%,34% 100%);background:linear-gradient(to top,rgba(255,255,255,.65),rgba(255,255,255,.12) 60%,rgba(255,255,255,0))}
+  .hero-ship .shp::before{width:42%;opacity:.75}
+  @keyframes foam{50%{opacity:.6}}
+  .shp.dead{filter:grayscale(1) brightness(.4) drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+  .shp{filter:drop-shadow(3px 6px 4px rgba(0,10,20,.55))}
+  /* ===== comenzi & ferestre ===== */
+  .ctrls{display:flex;gap:6px;margin:2px 0 4px}
+  .ctrls button{font-size:14px;padding:8px 4px;border-radius:10px;background:rgba(18,48,62,.9);color:var(--txt);border:1px solid rgba(69,230,207,.2);font-weight:600}
+  .ctrls button.danger{color:#ffb4a8;border-color:rgba(255,100,80,.35)}
+  .ov{position:fixed;inset:0;background:rgba(2,10,14,.72);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;z-index:44;padding:20px}
+  .ov .card{max-width:360px;width:100%;text-align:center}
+  .ov .big{font-size:54px;line-height:1}
+  .ov h2{font-family:Rajdhani,sans-serif;font-size:26px;margin:8px 0 4px}
+  .linkbtn{background:none;color:var(--muted);font-size:14px;padding:8px;width:auto;margin:6px auto 0;display:block;text-decoration:underline}
   .hud .icons{margin-left:auto;display:flex;gap:3px}
   .hud .ic{font-size:17px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(21,56,74,.8);border:1px solid rgba(69,230,207,.18)}
   .hud .ic.gone{opacity:.35;filter:grayscale(1);border-color:rgba(255,80,60,.5)}
@@ -235,38 +282,44 @@
 
   <!-- HOME -->
   <section id="scr-home">
-    <h1 id="homeTitle">🚢 Bătălia Navală</h1>
-    <p class="sub">Online, 2 jucători, fiecare pe telefonul lui</p>
+    <div class="hero">
+      <div class="hero-sky"></div>
+      <div class="hero-radar"><i></i></div>
+      <div class="hero-sea"></div>
+      <div class="hero-ship" id="heroShip"></div>
+      <div class="hero-ship two" id="heroShip2"></div>
+      <div class="hero-title">
+        <div class="kicker">DUEL NAVAL TACTIC · ONLINE</div>
+        <h1 id="homeTitle">BĂTĂLIA NAVALĂ</h1>
+        <div class="tags"><span>5 nave</span><span>Tablă 10×10</span><span>2 jucători</span></div>
+      </div>
+    </div>
 
-    <div class="card">
-      <label for="nameIn">Numele tău</label>
+    <div class="card glass">
+      <label for="nameIn">Numele comandantului</label>
       <input id="nameIn" maxlength="16" placeholder="ex. Andrei" autocomplete="off">
+      <div class="themes hidden" id="themePick"></div>
+      <button id="btnHost" class="prim mt">⚓ Creează joc online</button>
+      <button id="btnBot" class="sec mt">🎯 Antrenament contra calculatorului</button>
     </div>
 
-    <div class="card">
-      <label>Alege tema</label>
-      <div class="themes" id="themePick"></div>
-      <button id="btnHost" class="mt">Creează joc online</button>
-      <button id="btnBot" class="sec mt">🤖 Joacă cu calculatorul</button>
-    </div>
-
-    <div class="or">sau ai primit un cod?</div>
-
-    <div class="card">
-      <label for="codeIn">Codul jocului</label>
-      <input id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off">
-      <button id="btnJoin" class="sec mt">Intră în joc</button>
+    <div class="card glass">
+      <label for="codeIn">Ai primit un cod? Intră în luptă</label>
+      <div class="row">
+        <input id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off" style="flex:1.3">
+        <button id="btnJoin" class="sec" style="flex:1">Intră</button>
+      </div>
       <div id="joinErr" class="log" style="color:var(--bad)"></div>
     </div>
 
-    <details class="card">
+    <details class="card glass">
       <summary>Cum se joacă</summary>
       <ul>
         <li>Unul creează jocul și îi trimite celuilalt linkul sau codul.</li>
-        <li>Fiecare își așază pe tablă cele 5 piese (vapoare, mașini sau avioane).</li>
-        <li>Trageți pe rând, apăsând pe tabla adversarului.</li>
-        <li>⚪ = ratat, 💥 = lovit. Când toate pătratele unei piese sunt lovite, piesa e distrusă.</li>
-        <li>Câștigă cine distruge primul toate piesele adversarului.</li>
+        <li>Fiecare își așază cele 5 nave: portavion, crucișător, distrugător, submarin și vedetă.</li>
+        <li>Trageți pe rând pe radarul adversarului.</li>
+        <li>Cerc alb = ratat, punct roșu = lovit. Când toate pătratele unei nave sunt lovite, nava e scufundată.</li>
+        <li>Câștigă cine scufundă primul toată flota adversarului.</li>
       </ul>
     </details>
   </section>
@@ -299,6 +352,7 @@
     </div>
     <button id="btnReady" class="okb mt" disabled>✓ Sunt gata</button>
     <div class="opp" id="placeOpp"></div>
+    <button class="linkbtn" id="btnStop2">⏹ Ieșire în meniu</button>
   </section>
 
   <!-- GAME -->
@@ -306,6 +360,7 @@
     <div class="bar">
       <div id="bannerSlot2"></div>
       <div class="status" id="turnStatus">…</div>
+      <div class="ctrls"><button id="btnPause">⏸ Pauză</button><button id="btnReset">↺ Rundă nouă</button><button id="btnStop" class="danger">⏹ Ieșire</button></div>
     </div>
     <div class="log" id="gameLog"></div>
     <div class="hud"><span class="av">🎖️</span><div><b id="enemyTitle">Adversarul</b><small id="oppAfloat"></small></div><div class="icons" id="enemyPieces"></div></div>
@@ -330,6 +385,14 @@
   </div>
 </div>
 <div id="toast"></div>
+<div id="pauseOv" class="ov hidden"><div class="card glass">
+  <div class="big">⏸</div><h2>Joc în pauză</h2><p class="sub" id="pauseBy"></p>
+  <button id="btnResume" class="prim">▶ Continuă</button>
+</div></div>
+<div id="askOv" class="ov hidden"><div class="card glass">
+  <h2 id="askTitle">Sigur?</h2><p class="sub" id="askText"></p>
+  <button id="askYes" class="prim">Da</button><button id="askNo" class="sec mt">Anulează</button>
+</div></div>
 <div id="fx"></div>
 <button id="mute" aria-label="Sunet">🔊</button>
 
@@ -383,10 +446,10 @@ function show(phase){
   window.scrollTo(0,0);
 }
 function setTheme(key){
-  if(!THEMES[key]) key = "vapoare";
+  key = "vapoare"; // deocamdată doar navele
   S.theme = key;
   document.body.className = "t-"+key;
-  $("homeTitle").textContent = THEMES[key].icon + " " + THEMES[key].title;
+
   document.title = THEMES[key].title + " Online";
   renderThemePick($("themePick"));
   renderThemePick($("themePick2"));
@@ -671,20 +734,53 @@ function shipSVG(theme, p, h){
   const L = p.len, W = L*100, id = "s"+theme+p.i+(h?"h":"v")+Math.random().toString(36).slice(2,6);
   let g = "";
   if(theme==="vapoare"){
-    g += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3ccd3"/><stop offset=".45" stop-color="#8f9ba6"/><stop offset="1" stop-color="#4b5761"/></linearGradient></defs>`;
-    g += `<path d="M10,50 C10,30 24,25 46,24 L${W-120},23 C${W-55},25 ${W-16},40 ${W-6},50 C${W-16},60 ${W-55},75 ${W-120},77 L46,76 C24,75 10,70 10,50Z" fill="url(#${id})" stroke="#1d2730" stroke-width="3"/>`;
-    if(p.i===0){
-      g += `<rect x="30" y="30" width="${W-120}" height="40" fill="#5b666f"/><path d="M40,50 H${W-100}" stroke="#e9eef2" stroke-width="2.5" stroke-dasharray="14 10"/>`;
-      g += `<rect x="${W*0.55}" y="20" width="70" height="16" rx="3" fill="#d3dade" stroke="#1d2730" stroke-width="2"/>`;
-      for(let k=0;k<3;k++) g += `<path d="M${90+k*80},40 l14,10 l-14,10 l4,-10z" fill="#9fb0bb"/>`;
-    } else {
-      const sx = W*0.42, sw = Math.min(130, W*0.26);
-      g += `<path d="M34,50 H${W-50}" stroke="#66727c" stroke-width="2" stroke-dasharray="5 9"/>`;
-      g += `<rect x="${sx}" y="34" width="${sw}" height="32" rx="5" fill="#d6dde2" stroke="#1d2730" stroke-width="2"/><rect x="${sx+sw*0.55}" y="39" width="${sw*0.3}" height="22" rx="3" fill="#7e8a94"/>`;
-      g += `<circle cx="${sx+sw*0.25}" cy="50" r="6" fill="#39434b"/>`;
-      const tur = [W*0.2, W-95].filter(x => x<sx-20 || x>sx+sw+20);
-      tur.forEach(x => g += `<line x1="${x}" y1="50" x2="${x+(x>sx?32:-30)}" y2="50" stroke="#2b343c" stroke-width="5"/><circle cx="${x}" cy="50" r="12" fill="#a9b4bc" stroke="#2b343c" stroke-width="2.5"/>`);
-      if(p.i===3) g = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f6b74"/><stop offset="1" stop-color="#262e34"/></linearGradient></defs><path d="M10,50 C10,34 30,30 60,30 L${W-80},30 C${W-30},32 ${W-8},42 ${W-6},50 C${W-8},58 ${W-30},68 ${W-80},70 L60,70 C30,70 10,66 10,50Z" fill="url(#${id})" stroke="#11171b" stroke-width="3"/><rect x="${W*0.45}" y="40" width="46" height="20" rx="9" fill="#3a444b" stroke="#11171b" stroke-width="2"/><path d="M14,50 L2,40 M14,50 L2,60" stroke="#11171b" stroke-width="3"/>`;
+    const P = id, B = [34,28,25,17,23][p.i] || 25;
+    const hull = (b,dy=0) => { const y = v => (v+dy).toFixed(1); return `M10,${y(50-b*.8)} Q10,${y(50-b)} 32,${y(50-b)} L${W*.6},${y(50-b)} C${W*.82},${y(50-b)} ${W-16},${y(50-b*.5)} ${W-3},${y(50)} C${W-16},${y(50+b*.5)} ${W*.82},${y(50+b)} ${W*.6},${y(50+b)} L32,${y(50+b)} Q10,${y(50+b)} 10,${y(50+b*.8)} Z`; };
+    const sub = p.i===3, boat = p.i===4;
+    g += `<defs>
+      <linearGradient id="${P}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sub?"#4a545b":boat?"#f2f5f7":"#bcc6cd"}"/><stop offset=".55" stop-color="${sub?"#2c343a":boat?"#c9d1d7":"#8d99a2"}"/><stop offset="1" stop-color="${sub?"#1a1f23":boat?"#9aa6ae":"#68747d"}"/></linearGradient>
+      <linearGradient id="${P}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d464d"/><stop offset="1" stop-color="#161b1f"/></linearGradient>
+      <linearGradient id="${P}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f4"/><stop offset=".5" stop-color="#b9c3ca"/><stop offset="1" stop-color="#7d8992"/></linearGradient>
+      <radialGradient id="${P}t" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef2f4"/><stop offset=".6" stop-color="#9ba7af"/><stop offset="1" stop-color="#5d6871"/></radialGradient>
+    </defs>`;
+    g += `<path d="${hull(B, sub?3:7)}" fill="url(#${P}s)"/>`;
+    g += `<path d="${hull(B)}" fill="url(#${P}d)" stroke="#141a1e" stroke-width="2"/>`;
+    g += `<path d="${hull(B-3)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>`;
+    const turret = (x, twin, dir=1) => `<g><line x1="${x}" y1="${twin?46:50}" x2="${x+dir*34}" y2="${twin?46:50}" stroke="#20272c" stroke-width="3.6" stroke-linecap="round"/>${twin?`<line x1="${x}" y1="54" x2="${x+dir*34}" y2="54" stroke="#20272c" stroke-width="3.6" stroke-linecap="round"/>`:""}<path d="M${x-12},50 a12,11 0 1,0 24,0 a12,11 0 1,0 -24,0" fill="url(#${P}t)" stroke="#20272c" stroke-width="1.6"/><circle cx="${x-3}" cy="46.5" r="3" fill="rgba(255,255,255,.55)"/></g>`;
+    const vls = (x,cols) => { let o = `<rect x="${x-2}" y="39" width="${cols*9+3}" height="22" rx="2" fill="#5c676f"/>`; for(let i=0;i<cols;i++) for(let j=0;j<2;j++) o += `<rect x="${x+i*9}" y="${41+j*10}" width="7" height="8" fill="#3a434a" stroke="#76828a" stroke-width=".6"/>`; return o; };
+    const mast = (x) => `<circle cx="${x}" cy="50" r="7" fill="#d9e0e4" stroke="#20272c" stroke-width="1.5"/><line x1="${x-14}" y1="50" x2="${x+14}" y2="50" stroke="#2b343a" stroke-width="2"/><rect x="${x-3}" y="36" width="6" height="28" rx="2" fill="#4a555d"/><circle cx="${x}" cy="50" r="2.5" fill="#ff5a3c"/>`;
+    const funnel = (x) => `<ellipse cx="${x}" cy="50" rx="11" ry="8" fill="#39434a" stroke="#141a1e" stroke-width="1.5"/><ellipse cx="${x+1}" cy="50" rx="7" ry="4.5" fill="#0d1114"/>`;
+    const jet = (x,y,sc=1) => `<path transform="translate(${x},${y}) rotate(90) scale(${sc})" d="M0,-9 L2.5,-3 L10,1 L10,3.5 L2.5,2 L1.6,7 L5,9 L5,10.5 L-5,10.5 L-5,9 L-1.6,7 L-2.5,2 L-10,3.5 L-10,1 L-2.5,-3Z" fill="#c9d1d6" stroke="#2a3238" stroke-width=".8"/>`;
+    if(p.i===0){ // portavion
+      g += `<path d="M16,${50-B+3} L${W-46},${50-B+3} L${W-16},50 L${W-46},${50+B-3} L16,${50+B-3}Z" fill="#4c555b" stroke="#2a3136" stroke-width="1.5"/>`;
+      g += `<path d="M24,50 H${W-60}" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-dasharray="10 8"/><path d="M40,${50+B-8} L${W*.55},${50-B+8}" stroke="rgba(255,220,90,.8)" stroke-width="1.6" stroke-dasharray="7 6"/>`;
+      g += `<path d="M24,${50-B+7} H${W*.5} M24,${50+B-7} H${W*.4}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
+      g += `<rect x="${W*.3}" y="${50-B+4}" width="26" height="12" fill="#5f686e" stroke="#2a3136"/>`;
+      g += `<rect x="${W*.6}" y="${50+B-19}" width="${W*.13}" height="16" rx="3" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.5"/><rect x="${W*.64}" y="${50+B-16}" width="${W*.05}" height="10" fill="#6d7880"/><circle cx="${W*.705}" cy="${50+B-11}" r="3" fill="#ff5a3c"/>`;
+      [[W*.16,36],[W*.16,64],[W*.24,30],[W*.24,58],[W*.82,40],[W*.74,62]].forEach(([x,y]) => g += jet(x,y,1.05));
+    } else if(p.i===1){ // crucișător
+      g += turret(W*.8,true) + turret(W*.67,true) + turret(W*.16,true,-1);
+      g += vls(W*.55,4);
+      g += `<path d="M${W*.3},${50-B*.55} L${W*.5},${50-B*.55} L${W*.53},50 L${W*.5},${50+B*.55} L${W*.3},${50+B*.55}Z" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.6"/>`;
+      g += `<rect x="${W*.35}" y="${50-B*.35}" width="${W*.12}" height="${B*.7}" rx="3" fill="#a7b2b9" stroke="#2b343a" stroke-width="1"/>`;
+      g += funnel(W*.33) + mast(W*.44);
+    } else if(p.i===2){ // distrugător
+      g += turret(W*.82,false) + vls(W*.66,3);
+      g += `<path d="M${W*.36},${50-B*.6} L${W*.56},${50-B*.5} L${W*.62},50 L${W*.56},${50+B*.5} L${W*.36},${50+B*.6}Z" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.6"/>`;
+      g += funnel(W*.4) + mast(W*.5);
+      g += `<circle cx="${W*.15}" cy="50" r="${B*.62}" fill="#56616a" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/><text x="${W*.15}" y="55" font-size="15" font-family="Arial" font-weight="700" fill="rgba(255,255,255,.8)" text-anchor="middle">H</text>`;
+    } else if(p.i===3){ // submarin
+      g += `<path d="M${W*.5},43 L${W*.66},43 C${W*.72},43 ${W*.72},57 ${W*.66},57 L${W*.5},57 C${W*.45},57 ${W*.45},43 ${W*.5},43Z" fill="#2a3237" stroke="#0e1215" stroke-width="1.5"/><path d="M${W*.52},45 L${W*.64},45" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>`;
+      g += `<path d="M${W*.57},34 L${W*.57},66" stroke="#1b2125" stroke-width="4" stroke-linecap="round"/>`;
+      g += `<path d="M14,36 L14,64 M8,50 L24,50" stroke="#1b2125" stroke-width="4" stroke-linecap="round"/>`;
+      g += `<path d="M${W*.2},50 H${W*.42} M${W*.75},50 H${W*.9}" stroke="rgba(255,255,255,.1)" stroke-width="2" stroke-dasharray="4 6"/>`;
+    } else { // vedetă
+      g += `<rect x="${W*.3}" y="${50-B*.6}" width="${W*.32}" height="${B*1.2}" rx="9" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.6"/>`;
+      g += `<path d="M${W*.55},${50-B*.5} L${W*.62},${50-B*.4} L${W*.62},${50+B*.4} L${W*.55},${50+B*.5}Z" fill="#1f3a4c"/>`;
+      g += `<rect x="${W*.36}" y="${50-B*.3}" width="${W*.14}" height="${B*.6}" rx="3" fill="#9aa6ae"/>`;
+      g += `<circle cx="${W*.42}" cy="50" r="4" fill="#20272c"/><line x1="${W*.42-10}" y1="50" x2="${W*.42+10}" y2="50" stroke="#20272c" stroke-width="2"/>`;
+      g += `<circle cx="${W*.78}" cy="50" r="6" fill="url(#${P}t)" stroke="#20272c" stroke-width="1.2"/><line x1="${W*.78}" y1="50" x2="${W*.78+18}" y2="50" stroke="#20272c" stroke-width="2.4"/>`;
+      g += `<path d="M14,40 H22 M14,60 H22" stroke="#2b343a" stroke-width="5"/>`;
     }
   } else if(theme==="masini"){
     const col = COLORS[p.i%COLORS.length], dark = "#1b1f24";
@@ -738,13 +834,14 @@ function renderShips(boardId, list){
     keep.add(key);
     let d = el.querySelector(`.shp[data-key="${key}"]`);
     if(!d){
-      d = document.createElement("div"); d.className = "shp"; d.dataset.key = key;
+      d = document.createElement("div"); d.className = "shp"; d.dataset.key = key; d.dataset.o = h ? "h" : "v";
+      d.style.setProperty("--d", (-Math.random()*4).toFixed(2)+"s");
       d.style.gridColumn = (c0+2) + " / span " + (h ? o.piece.len : 1);
       d.style.gridRow = (r0+2) + " / span " + (h ? 1 : o.piece.len);
       d.innerHTML = shipSVG(o.theme, o.piece, h);
       el.appendChild(d);
     }
-    const want = "shp" + (o.cls ? " "+o.cls : "");
+    const want = "shp " + d.dataset.o + (o.cls ? " "+o.cls : "");
     if(o.cls && o.cls.indexOf("sinking")>=0 && !d.classList.contains("sinking")) d.className = want;
     else if(!o.cls || o.cls.indexOf("sinking")<0) d.className = want;
     else d.className = want;
@@ -820,6 +917,8 @@ function randomize(){
 const allPlaced = () => S.fleet.every(p => p.cells.length===p.len);
 
 function enterPlacement(){
+  S.paused = false; S.pauseQ = []; $("pauseOv").classList.add("hidden"); $("btnPause").textContent = "⏸ Pauză";
+  SFX.stopAmbient(); RADAR.stop();
   S.fleet = newFleet(); S.sel = 0; S.horiz = true;
   S.meReady = false; S.oppReady = false; S.over = false;
   S.myGrid = null; S.incoming = grid(0); S.outgoing = grid(0); S.oppSunk = [];
@@ -905,6 +1004,7 @@ function maybeStart(){
 }
 function fire(r,c){
   if(S.over) return;
+  if(S.paused){ toast("Jocul e în pauză"); return; }
   if(!isConnected()){ toast("Nu ești conectat la celălalt jucător"); return; }
   if(!myTurn()){ toast("Nu e rândul tău"); return; }
   if(S.outgoing[r][c]!==0){ toast("Ai tras deja aici"); return; }
@@ -1015,7 +1115,7 @@ function endGame(won){
   $("overIcon").textContent = won ? "🏆" : "😵";
   $("overTitle").textContent = won ? "Ai câștigat!" : "Ai pierdut!";
   $("overSub").textContent = won ? "Ai distrus toate piesele lui " + oppLabel() + "." : oppLabel() + " ți-a distrus toate piesele.";
-  $("overThemes").classList.toggle("hidden", S.role!=="host");
+  $("overThemes").classList.add("hidden");
   renderThemePick($("themePick2"));
   renderGame();
   if(won){ SFX.play("win"); FX.confetti(); buzz([80,60,80,60,200]); }
@@ -1172,7 +1272,7 @@ function failHome(msg){
   try{ peer && peer.destroy(); }catch(e){}
   peer = null; conn = null; clearInterval(reconnTimer);
   S.role = null;
-  $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră în joc";
+  $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră";
   show("home");
   $("joinErr").textContent = msg;
 }
@@ -1186,7 +1286,7 @@ function onMsg(m){
         if(m.theme && THEMES[m.theme]) setTheme(m.theme);
         if(m.gameId!==S.gameId || S.phase==="home"){
           S.gameId = m.gameId;
-          $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră în joc";
+          $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră";
           enterPlacement();
           sendHello();
           return;
@@ -1208,8 +1308,18 @@ function onMsg(m){
       if(S.phase==="place") renderPlace();
       maybeStart();
       break;
+    case "pause":
+      if(m.gameId!==S.gameId) return;
+      setPause(!!m.on, oppLabel(), true);
+      break;
+    case "bye":
+      clearInterval(reconnTimer); setBanner("");
+      S.over = true; SFX.stopAmbient();
+      ask(oppLabel() + " a ieșit din joc", "Partida s-a încheiat.", "Înapoi la meniu", null).then(() => leaveGame());
+      break;
     case "shot":
       if(m.gameId!==S.gameId) return;
+      if(S.paused){ S.pauseQ.push(m); return; }
       onShot(+m.r, +m.c, false);
       break;
     case "res":
@@ -1295,6 +1405,59 @@ function startBot(){
   sendHello();
 }
 
+/* ---------- pauză, rundă nouă, ieșire ---------- */
+function ask(title, text, yes, no){
+  return new Promise(res => {
+    $("askTitle").textContent = title; $("askText").textContent = text || "";
+    $("askYes").textContent = yes || "Da";
+    $("askNo").classList.toggle("hidden", no===null); $("askNo").textContent = no || "Anulează";
+    $("askOv").classList.remove("hidden");
+    $("askYes").onclick = () => { $("askOv").classList.add("hidden"); res(true); };
+    $("askNo").onclick = () => { $("askOv").classList.add("hidden"); res(false); };
+  });
+}
+S.paused = false; S.pauseQ = [];
+function setPause(on, who, remote){
+  if(S.phase!=="game" || S.over) on = false;
+  if(S.paused===on) return;
+  S.paused = on;
+  $("pauseOv").classList.toggle("hidden", !on);
+  $("pauseBy").textContent = on ? (who ? "Pus pe pauză de " + who : "") : "";
+  $("btnPause").textContent = on ? "▶ Continuă" : "⏸ Pauză";
+  if(on){ SFX.stopAmbient(); RADAR.stop(); }
+  else { SFX.ambient(S.theme); RADAR.start(); }
+  if(!remote) send({t:"pause", on, gameId:S.gameId});
+  if(!on){ const q = S.pauseQ.splice(0); q.forEach(m => onMsg(m)); }
+  SFX.play("tick");
+}
+$("btnPause").onclick = () => setPause(!S.paused, "tine", false);
+$("btnResume").onclick = () => setPause(false, "", false);
+$("btnReset").onclick = async () => {
+  if(!(await ask("Rundă nouă?", "Partida curentă se oprește și amândoi vă așezați din nou navele."))) return;
+  setPause(false, "", false);
+  SFX.stopAmbient();
+  if(S.role==="host") newRound(); else { send({t:"again"}); toast("Am cerut rundă nouă…"); }
+};
+async function confirmLeave(){
+  if(!(await ask("Ieși din joc?", isConnected() && !bot ? "Celălalt jucător va fi anunțat că ai ieșit." : "Partida curentă se pierde."))) return;
+  leaveGame();
+}
+$("btnStop").onclick = confirmLeave;
+$("btnStop2").onclick = confirmLeave;
+function leaveGame(){
+  send({t:"bye"});
+  clearInterval(reconnTimer);
+  const pp = peer, cc = conn;
+  setTimeout(() => { try{ cc && cc.close && cc.close(); }catch(e){} try{ pp && pp.destroy(); }catch(e){} }, 400);
+  if(bot){ bot.close(); bot = null; }
+  peer = null; conn = null;
+  S.role = null; S.paused = false; S.pauseQ = []; S.over = false;
+  SFX.stopAmbient(); RADAR.stop(); setBanner("");
+  ["pauseOv","over","askOv"].forEach(id => $(id).classList.add("hidden"));
+  $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră";
+  show("home");
+}
+
 /* ---------- ecranul de start ---------- */
 function myNameOrDefault(){ const n = $("nameIn").value.trim().slice(0,16); return n || "Jucător"; }
 $("btnBot").onclick = () => { S.myName = myNameOrDefault(); store("bn_name", S.myName); store("bn_theme", S.theme); startBot(); };
@@ -1328,6 +1491,12 @@ window.addEventListener("beforeunload", e => { if(S.phase==="place"||S.phase==="
 $("mute").textContent = SFX.muted ? "🔇" : "🔊";
 $("mute").onclick = () => { const m = SFX.toggle(); $("mute").textContent = m ? "🔇" : "🔊"; if(!m) SFX.play("tick"); };
 document.addEventListener("pointerdown", () => SFX.unlock(), {capture:true});
+
+// nave în scena de start
+try{
+  $("heroShip").innerHTML = '<div class="shp h">' + shipSVG("vapoare", {i:1,len:4}, true) + '</div>';
+  $("heroShip2").innerHTML = '<div class="shp h">' + shipSVG("vapoare", {i:2,len:3}, true) + '</div>';
+}catch(e){}
 
 // inițializare
 setTheme(THEMES[load("bn_theme")] ? load("bn_theme") : "vapoare");
