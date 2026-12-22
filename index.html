@@ -188,7 +188,7 @@
     background:radial-gradient(circle at 35% 30%,#4f6b78,#1b313c);border:1px solid rgba(69,230,207,.4)}
   .hud b{display:block;font-size:17px;color:var(--accent);line-height:1.1}
   .hud.me b{color:var(--teal)}
-  .hud small{color:var(--muted);font-size:12px}
+  .hud small{color:var(--muted);font-size:12px;white-space:nowrap}
   .status{font-family:"Rajdhani",sans-serif;background:rgba(13,36,48,.9);border:1px solid rgba(69,230,207,.18);backdrop-filter:blur(6px)}
   .status.me{background:linear-gradient(90deg,rgba(20,90,80,.95),rgba(13,60,56,.95));border-color:var(--teal)}
   @keyframes glow{from{box-shadow:0 0 0 rgba(69,230,207,0)}to{box-shadow:0 0 18px rgba(69,230,207,.6)}}
@@ -201,10 +201,11 @@
   .scope .beam{position:absolute;left:-50%;top:-50%;width:200%;height:200%;will-change:transform;mix-blend-mode:screen;
     background:conic-gradient(from 0deg,rgba(60,255,200,0) 0deg,rgba(60,255,200,0) 250deg,rgba(60,255,200,.05) 290deg,rgba(70,255,210,.16) 335deg,rgba(110,255,220,.38) 356deg,rgba(220,255,245,.9) 359.4deg,rgba(60,255,200,0) 360deg)}
   .scope .bezel{position:absolute;inset:0;width:100%;height:100%}
-  .scope .rg circle,.scope .rg line{fill:none;stroke:rgba(90,240,215,.32);stroke-width:.28}
-  .scope .rg circle:last-of-type{stroke:rgba(90,240,215,.55);stroke-width:.45}
-  .scope .tk line{stroke:rgba(140,255,230,.55)}
-  .scope .tk text{fill:rgba(160,255,235,.6);font-size:2.6px;font-family:Rajdhani,sans-serif;text-anchor:middle}
+  .scope .rg circle{fill:none;stroke:#5af0d7;stroke-width:.3}
+  .scope .rg line{stroke-width:.25}
+  .scope .tk line{stroke:rgba(140,255,230,.2)}
+  .scope .tk text{fill:rgba(160,255,235,.28);font-size:2.4px;font-family:Rajdhani,sans-serif;text-anchor:middle}
+  .scope::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(70,255,210,.09),rgba(70,255,210,.02) 45%,transparent 75%);pointer-events:none}
   .scope .ctr{fill:#9fffe8}
   .scope .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.5}
   .board.enemy{background:radial-gradient(circle at 50% 52%,#0d3a3a 0%,#08242a 45%,#051418 100%)}
@@ -280,6 +281,17 @@
   .kc-skip{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.35);font-family:Rajdhani,sans-serif}
   .ctrls #btnCine{flex:0 0 46px}
   .ctrls #btnCine.offc{opacity:.45;filter:grayscale(1)}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;background:rgba(21,56,74,.75);color:var(--txt);border:1.5px solid rgba(127,243,223,.15);padding:9px 4px;border-radius:12px;font-weight:600}
+  .seg button b{display:block;font-size:16px}
+  .seg button small{display:block;font-size:11.5px;color:var(--muted);font-family:Rajdhani,sans-serif;margin-top:1px}
+  .seg button.on{border-color:var(--teal);background:linear-gradient(180deg,rgba(40,120,115,.55),rgba(20,70,72,.6));box-shadow:0 0 14px rgba(69,230,207,.25)}
+  .seg button.on small{color:#bff7ec}
+  .seg.small button{font-size:13px;padding:7px 4px}
+  .botbox{margin-top:10px;padding:10px;border-radius:14px;background:rgba(5,20,28,.35);border:1px solid rgba(127,243,223,.08)}
+  .botbox .seg{margin-top:8px}
+  .hud .icons.many .ic{width:22px;height:24px;font-size:13px;border-radius:6px}
+  .hud .icons.many{gap:2px}
   .linkbtn{background:none;color:var(--muted);font-size:14px;padding:8px;width:auto;margin:6px auto 0;display:block;text-decoration:underline}
   .hud .icons{margin-left:auto;display:flex;gap:3px}
   .hud .ic{font-size:17px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(21,56,74,.8);border:1px solid rgba(69,230,207,.18)}
@@ -315,8 +327,19 @@
       <label for="nameIn">Numele comandantului</label>
       <input id="nameIn" maxlength="16" placeholder="ex. Andrei" autocomplete="off">
       <div class="themes hidden" id="themePick"></div>
+      <label class="mt" style="margin-top:12px">Nivel</label>
+      <div class="seg" id="levelPick">
+        <button class="lvl" data-l="1"><b>Nivel 1</b><small>10×10 · 5 nave</small></button>
+        <button class="lvl" data-l="2"><b>Nivel 2</b><small>11×11 · 7 nave</small></button>
+        <button class="lvl" data-l="3"><b>Nivel 3</b><small>12×12 · 8 nave</small></button>
+      </div>
       <button id="btnHost" class="prim mt">⚓ Creează joc online</button>
-      <button id="btnBot" class="sec mt">🎯 Antrenament contra calculatorului</button>
+      <div class="botbox">
+        <button id="btnBot" class="sec">🎯 Antrenament contra calculatorului</button>
+        <div class="seg small" id="diffPick">
+          <button class="df" data-d="usor">Ușor</button><button class="df" data-d="normal">Normal</button><button class="df" data-d="greu">Greu</button>
+        </div>
+      </div>
     </div>
 
     <div class="card glass">
@@ -332,7 +355,8 @@
       <summary>Cum se joacă</summary>
       <ul>
         <li>Unul creează jocul și îi trimite celuilalt linkul sau codul.</li>
-        <li>Fiecare își așază cele 5 nave: portavion, crucișător, distrugător, submarin și vedetă.</li>
+        <li>Fiecare își așază navele. Nivel 1: 10×10 cu 5 nave · Nivel 2: 11×11 cu 7 nave · Nivel 3: 12×12 cu 8 nave.</li>
+        <li>Antrenamentul cu calculatorul are 3 dificultăți: Ușor, Normal și Greu.</li>
         <li>Trageți pe rând pe radarul adversarului.</li>
         <li>Cerc alb = ratat, punct roșu = lovit. Când toate pătratele unei nave sunt lovite, nava e scufundată.</li>
         <li>Câștigă cine scufundă primul toată flota adversarului.</li>
@@ -376,7 +400,7 @@
     <div class="bar">
       <div id="bannerSlot2"></div>
       <div class="status" id="turnStatus">…</div>
-      <div class="ctrls"><button id="btnPause">⏸ Pauză</button><button id="btnReset">↺ Rundă nouă</button><button id="btnCine" title="Animație cinematică">🎬</button><button id="btnStop" class="danger">⏹ Ieșire</button></div>
+      <div class="ctrls"><button id="btnPause">⏸ Pauză</button><button id="btnReset">↺ Restart</button><button id="btnCine" title="Animație cinematică">🎬</button><button id="btnStop" class="danger">⏹ Ieșire</button></div>
     </div>
     <div class="log" id="gameLog"></div>
     <div class="hud"><span class="av">🎖️</span><div><b id="enemyTitle">Adversarul</b><small id="oppAfloat"></small></div><div class="icons" id="enemyPieces"></div></div>
@@ -423,13 +447,19 @@
 "use strict";
 
 /* ---------- configurare ---------- */
-const N = 10, ROWS = "ABCDEFGHIJ";
+let N = 10; const ROWS = "ABCDEFGHIJKL";
+// nume, lungime, emoji, tip desen (0 portavion, 1 crucișător, 2 distrugător, 3 submarin, 4 vedetă)
+const LEVELS = {
+  1: {n:10, name:"Clasic",  fleet:[["Portavion",5,"🛳️",0],["Crucișător",4,"🚢",1],["Distrugător",3,"⛴️",2],["Submarin",3,"🛥️",3],["Vedetă",2,"🚤",4]]},
+  2: {n:11, name:"Escadră", fleet:[["Portavion",5,"🛳️",0],["Crucișător",4,"🚢",1],["Distrugător",3,"⛴️",2],["Fregată",3,"⛴️",2],["Submarin",3,"🛥️",3],["Vedetă",2,"🚤",4],["Vedetă II",2,"🚤",4]]},
+  3: {n:12, name:"Flotă",   fleet:[["Portavion",5,"🛳️",0],["Crucișător",4,"🚢",1],["Crucișător II",4,"🚢",1],["Distrugător",3,"⛴️",2],["Fregată",3,"⛴️",2],["Submarin",3,"🛥️",3],["Vedetă",2,"🚤",4],["Vedetă II",2,"🚤",4]]}
+};
 const PREFIX = "bnav-euroeco-v1-";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const THEMES = {
   vapoare: { label:"Vapoare", icon:"🚢", title:"Bătălia Navală", fleet:"flota", sunk:"scufundat",
-    items:[["Portavion",5,"🛳️"],["Crucișător",4,"🚢"],["Distrugător",3,"⛴️"],["Submarin",3,"🛥️"],["Vedetă",2,"🚤"]] },
+    get items(){ return LEVELS[S.level || 1].fleet; } },
   masini: { label:"Mașini", icon:"🚗", title:"Bătălia pe Șosea", fleet:"mașinile", sunk:"distrus",
     items:[["Tir",5,"🚛"],["Autobuz",4,"🚌"],["Camion",3,"🚚"],["Dubă",3,"🚐"],["Mașină",2,"🚗"]] },
   avioane: { label:"Avioane", icon:"✈️", title:"Bătălia Aeriană", fleet:"avioanele", sunk:"doborât",
@@ -548,6 +578,7 @@ const SFX = (() => {
       else { nz({type:"bandpass",q:1.2,f0:2200,f1:300,peak:.35,dec:.7}); }
     },
     turn(){ tn({type:"triangle",f0:880,peak:.14,dec:.12,wet:.3}); tn({type:"triangle",f0:1320,peak:.14,dec:.3,at:.12,wet:.3}); },
+    chase(){ nz({type:"bandpass",q:1.4,f0:350,f1:1900,peak:.28,a:.25,dec:1.45,wet:.2}); tn({type:"sawtooth",f0:180,f1:420,peak:.025,a:.3,dec:1.4,wet:.1}); nz({type:"highpass",f0:2500,f1:5000,peak:.05,a:.6,dec:1.0,at:.3,wet:.1}); },
     ping(){ tn({f0:1480,f1:1420,peak:.07,a:.004,dec:1.3,wet:.7}); tn({f0:2960,peak:.012,a:.004,dec:.35,wet:.5}); },
     blip(){ tn({f0:2200,peak:.03,a:.002,dec:.08,wet:.3}); },
     lock(){ [1700,2000,2400].forEach((f,i) => tn({type:"square",f0:f,peak:.035,a:.003,dec:.05,at:i*.075,wet:.1})); tn({type:"sine",f0:2400,peak:.04,a:.003,dec:.25,at:.23,wet:.2}); },
@@ -670,16 +701,18 @@ const TRAIL = {vapoare:"rgba(230,240,255,.8)", masini:"rgba(120,110,100,.75)", a
 const FLIGHT_MS = 700;
 const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 
-/* ---------- scenă cinematică la lovire ---------- */
+/* ---------- scenă cinematică: drona urmărește racheta până la impact ---------- */
 const KC = (() => {
-  let on = load("bn_cine")!=="0", raf = 0, endT = 0, cv = null, cx = null, W = 0, H = 0, parts = [], st = null;
+  let on = load("bn_cine")!=="0", raf = 0, cv = null, cx = null, W = 0, H = 0, parts = [], st = null;
   const rand = (a,b) => a + Math.random()*(b-a);
+  const sm = (a,b,x) => { const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+  const T_IMP = 1.75;               // momentul impactului
   function size(){
     const dpr = Math.min(2, window.devicePixelRatio||1), r = cv.getBoundingClientRect();
     W = r.width; H = r.height; cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cx.setTransform(dpr,0,0,dpr,0,0);
+    st && (st.dpr = dpr);
   }
   function add(type,x,y,n,o){ for(let i=0;i<n;i++) parts.push(Object.assign({type,x,y,vx:0,vy:0,life:1,age:0,size:4,rot:rand(0,6.28),vr:rand(-6,6)},o(i))); }
-  // siluete laterale (prova spre dreapta), originea la linia de plutire
   function ship(type, L){
     const h = L*0.075, c = cx;
     const hullCol = c.createLinearGradient(0,-h,0,h*.5); hullCol.addColorStop(0,"#7b8790"); hullCol.addColorStop(1,"#2c343a");
@@ -703,66 +736,116 @@ const KC = (() => {
     }
     return h;
   }
+  function missile(c, ang, now){
+    c.save(); c.rotate(ang);
+    const fl = 14 + Math.sin(now/18)*4 + Math.random()*5;
+    const g = c.createRadialGradient(-16,0,0,-16,0,fl*1.6); g.addColorStop(0,"rgba(255,255,230,1)"); g.addColorStop(.3,"rgba(255,190,80,.9)"); g.addColorStop(1,"rgba(255,90,0,0)");
+    c.fillStyle = g; c.beginPath(); c.ellipse(-16-fl*.6,0,fl*1.3,fl*.45,0,0,6.28); c.fill();
+    const bd = c.createLinearGradient(0,-4,0,4); bd.addColorStop(0,"#f4f6f7"); bd.addColorStop(.5,"#b9c2c8"); bd.addColorStop(1,"#6d777e");
+    c.fillStyle = bd; c.fillRect(-16,-3.6,28,7.2);
+    c.beginPath(); c.moveTo(12,-3.6); c.quadraticCurveTo(22,0,12,3.6); c.closePath(); c.fill();
+    c.fillStyle = "#3b4349"; c.beginPath(); c.moveTo(-16,-3.6); c.lineTo(-20,-9); c.lineTo(-10,-3.6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-16,3.6); c.lineTo(-20,9); c.lineTo(-10,3.6); c.closePath(); c.fill();
+    c.fillStyle = "#c0392b"; c.fillRect(4,-3.6,2.5,7.2);
+    c.restore();
+  }
+  function brackets(c,x,y,s,col,label){
+    c.strokeStyle = col; c.lineWidth = 2; const k = s*.35;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dy]) => { c.beginPath(); c.moveTo(x+dx*s, y+dy*(s-k)); c.lineTo(x+dx*s, y+dy*s); c.lineTo(x+dx*(s-k), y+dy*s); c.stroke(); });
+    if(label){ c.fillStyle = col; c.font = "600 11px Rajdhani, monospace"; c.fillText(label, x - s, y - s - 6); }
+  }
   function frame(now){
     if(!st) return;
     const t = (now - st.t0)/1000, dt = Math.min(.05, (now - (st.last||now))/1000); st.last = now;
-    const c = cx, sunk = st.sunk;
-    const shake = t<0 ? 0 : Math.max(0, (sunk?16:11) * Math.exp(-t*2.6)) + (sunk && t>.55 && t<.9 ? 8 : 0);
+    const c = cx, sunk = st.sunk, L = Math.min(W*.84, 560), h = L*0.075, wl = H*.64;
+    // poziția rachetei în lume (nava e la x=0)
+    const hitX = st.hx*L, hitY = wl - h*1.05, v = W*1.75;
+    const mT = Math.min(t, T_IMP), mx = hitX - v*(T_IMP - mT);
+    const k = 1 - (T_IMP - mT)/T_IMP, alt0 = wl - H*.17, my = alt0*(1-sm(0,1,k)) + hitY*sm(0,1,k) + Math.sin(t*9)*2.5*(1-k);
+    const ang = Math.atan2(hitY - alt0, v*T_IMP)*sm(0.3,1,k);
+    // camera: urmărește racheta, apoi se oprește pe navă (drona se depărtează)
+    const follow = mx + W*.05, bl = sm(1.0, 1.55, t);
+    const camX = follow*(1-bl) + 0*bl, z = 1.55 - .55*sm(.95, 1.6, t);
+    const impT = t - T_IMP;
+    const shake = (t<T_IMP ? 1.6 : 0) + (impT>=0 ? Math.max(0,(sunk?15:10)*Math.exp(-impT*2.6)) : 0) + (sunk && impT>.55 && impT<.9 ? 7 : 0);
     c.save(); c.clearRect(0,0,W,H);
     c.translate(rand(-shake,shake), rand(-shake,shake));
-    // cer
-    const sky = c.createLinearGradient(0,0,0,H*.62); sky.addColorStop(0,"#0b1622"); sky.addColorStop(.6,"#24445a"); sky.addColorStop(1,"#c06a3a"); c.fillStyle = sky; c.fillRect(-20,-20,W+40,H*.62+20);
-    const wl = H*.62, L = Math.min(W*.84, 560), sx = W*.5;
+    // cer (fix) + soare
+    const sky = c.createLinearGradient(0,0,0,wl); sky.addColorStop(0,"#0a1520"); sky.addColorStop(.55,"#22425a"); sky.addColorStop(1,"#c9733e"); c.fillStyle = sky; c.fillRect(-20,-20,W+40,wl+20);
+    const sun = c.createRadialGradient(W*.78,wl-8,0,W*.78,wl-8,W*.35); sun.addColorStop(0,"rgba(255,200,130,.55)"); sun.addColorStop(1,"rgba(255,200,130,0)"); c.fillStyle = sun; c.fillRect(0,0,W,wl);
+    // nori (paralaxă)
+    c.fillStyle = "rgba(200,215,230,.08)";
+    for(let i=0;i<7;i++){ const cxw = ((i*W*.55 - camX*.25) % (W*3.5) + W*3.5) % (W*3.5) - W*.5; c.beginPath(); c.ellipse(cxw, wl*.3 + (i%3)*wl*.15, W*.22, 9+(i%2)*6, 0, 0, 6.28); c.fill(); }
+    // mare (fix) cu valuri ancorate în lume
+    const sea = c.createLinearGradient(0,wl,0,H); sea.addColorStop(0,"#1f4a5d"); sea.addColorStop(1,"#06131a"); c.fillStyle = sea; c.fillRect(-20, wl, W+40, H-wl+20);
+    c.strokeStyle = "rgba(255,255,255,.09)"; c.lineWidth = 1;
+    for(let i=0;i<16;i++){ const depth = i/15, y = wl + 3 + i*i*1.5, par = .15 + depth*1.1, step = 10 + depth*22;
+      const off = ((-camX*z*par) % step + step) % step;
+      c.beginPath(); for(let x=-step+off; x<W+step; x+=step){ c.moveTo(x, y); c.lineTo(x + step*.45, y + Math.sin(x*.07+now/400+i)*.8); } c.stroke(); }
+    // ---- lumea (transformată de cameră) ----
+    c.save(); c.translate(W/2, wl); c.scale(z,z); c.translate(-camX, -wl);
     // navă
     let tilt = 0, sinkY = 0;
-    if(sunk && t>.9){ const k = Math.min(1,(t-.9)/1.6); tilt = -k*k*.32; sinkY = k*k*L*.2; }
-    c.save(); c.translate(sx, wl + sinkY + Math.sin(now/600)*1.5); c.rotate(tilt + Math.sin(now/800)*.006);
-    const h = ship(st.type, L);
-    // pată de arsură și flăcări pe navă
-    if(t>0){ const g = c.createRadialGradient(st.hx*L, -h, 0, st.hx*L, -h, h*4); g.addColorStop(0,"rgba(255,170,60,.85)"); g.addColorStop(.4,"rgba(255,80,20,.45)"); g.addColorStop(1,"rgba(255,60,0,0)"); c.fillStyle = g; c.fillRect(st.hx*L-h*4, -h*5, h*8, h*8); }
+    if(sunk && impT>.9){ const q = Math.min(1,(impT-.9)/1.7); tilt = -q*q*.32; sinkY = q*q*L*.2; }
+    c.save(); c.translate(0, wl + sinkY + Math.sin(now/600)*1.2); c.rotate(tilt + Math.sin(now/800)*.006);
+    ship(st.type, L);
+    if(impT>0){ const g = c.createRadialGradient(hitX, -h, 0, hitX, -h, h*4.5); g.addColorStop(0,"rgba(255,170,60,.85)"); g.addColorStop(.4,"rgba(255,80,20,.45)"); g.addColorStop(1,"rgba(255,60,0,0)"); c.fillStyle = g; c.fillRect(hitX-h*5, -h*6, h*10, h*9); }
     c.restore();
-    // mare (acoperă partea de sub apă)
-    const sea = c.createLinearGradient(0,wl,0,H); sea.addColorStop(0,"#1d4659"); sea.addColorStop(1,"#08161e"); c.fillStyle = sea; c.fillRect(-20, wl, W+40, H-wl+20);
-    c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 1;
-    for(let i=0;i<14;i++){ const y = wl + 4 + i*i*1.6; c.beginPath(); for(let x=-20;x<W+20;x+=12){ const yy = y + Math.sin(x*.05 + now/500 + i)*1.5; x===-20 ? c.moveTo(x,yy) : c.lineTo(x,yy); } c.stroke(); }
-    if(t>0){ const rg = c.createRadialGradient(sx+st.hx*L, wl+6, 0, sx+st.hx*L, wl+6, L*.35); rg.addColorStop(0,`rgba(255,140,50,${Math.max(0,.45-t*.12)})`); rg.addColorStop(1,"rgba(255,140,50,0)"); c.fillStyle = rg; c.fillRect(0,wl,W,H-wl); }
-    // rachetă (scurt, înainte de impact)
-    if(t<0){ const k = 1 + t/st.pre, mx = sx + st.hx*L - (1-k)*W*.6, my = wl - h - (1-k)*H*.45;
-      c.strokeStyle = "rgba(255,230,180,.9)"; c.lineWidth = 3; c.beginPath(); c.moveTo(mx,my); c.lineTo(mx-W*.08, my-H*.06); c.stroke();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(mx,my,4,0,6.28); c.fill(); add("smoke", mx-8, my-5, 1, () => ({vx:rand(-10,10),vy:rand(-10,5),size:rand(6,10),life:.7})); }
+    // apă peste partea scufundată
+    c.fillStyle = "rgba(20,58,74,.92)"; c.fillRect(camX - W/z, wl+1, W*2/z, H);
+    // urma de fum a rachetei
+    if(t < T_IMP){ add("trail", mx-20*Math.cos(ang), my-20*Math.sin(ang), 2, () => ({vx:rand(-6,6),vy:rand(-8,4),size:rand(4,7),life:rand(.9,1.4)})); }
     // impacturi programate
-    st.events.forEach(ev => { if(!ev.done && t>=ev.t){ ev.done = true; boom(sx + ev.x*L, wl - h*(ev.y||1) + sinkY, ev.big); } });
+    st.events.forEach(ev => { if(!ev.done && impT>=ev.t){ ev.done = true; boom(ev.x*L, wl - h*(ev.y||1) + sinkY, ev.big, L); if(ev.t===0 && st.onImpact) st.onImpact(); } });
     // particule
     parts = parts.filter(p => (p.age += dt) < p.life);
     for(const p of parts){
       p.x += p.vx*dt; p.y += p.vy*dt;
-      if(p.type==="spark"||p.type==="debris"||p.type==="splash"){ p.vy += 520*dt; }
+      if(p.type==="spark"||p.type==="debris"||p.type==="splash") p.vy += 520*dt;
       if(p.type==="smoke"){ p.vy -= 18*dt; p.vx *= .99; p.size += 22*dt; }
+      if(p.type==="trail"){ p.size += 16*dt; }
       if(p.type==="fire"){ p.vy -= 60*dt; p.size *= (1 - .9*dt); }
       const a = 1 - p.age/p.life;
       if(p.type==="spark"){ c.strokeStyle = `rgba(255,${200+Math.random()*55|0},120,${a})`; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(p.x-p.vx*.03,p.y-p.vy*.03); c.stroke(); }
       else if(p.type==="debris"){ p.rot += p.vr*dt; c.save(); c.translate(p.x,p.y); c.rotate(p.rot); c.fillStyle = `rgba(40,45,50,${a})`; c.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); c.restore(); }
       else if(p.type==="splash"){ if(p.y>wl+2) p.age = p.life; c.fillStyle = `rgba(220,240,255,${a*.85})`; c.beginPath(); c.arc(p.x,p.y,p.size,0,6.28); c.fill(); }
       else if(p.type==="fire"){ const g = c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size); g.addColorStop(0,`rgba(255,255,220,${a})`); g.addColorStop(.35,`rgba(255,170,50,${a*.9})`); g.addColorStop(1,"rgba(255,60,0,0)"); c.fillStyle = g; c.beginPath(); c.arc(p.x,p.y,p.size,0,6.28); c.fill(); }
-      else if(p.type==="ring"){ c.strokeStyle = `rgba(255,240,220,${a*.8})`; c.lineWidth = 3*a+1; c.beginPath(); c.ellipse(p.x,p.y,p.size+p.age*L*.9, (p.size+p.age*L*.9)*.35,0,0,6.28); c.stroke(); }
+      else if(p.type==="ring"){ const R = p.size + p.age*L*.9; c.strokeStyle = `rgba(255,240,220,${a*.8})`; c.lineWidth = 3*a+1; c.beginPath(); c.ellipse(p.x,p.y,R,R*.35,0,0,6.28); c.stroke(); }
       else if(p.type==="bubble"){ p.vy = -40; if(p.y<wl) p.age = p.life; c.strokeStyle = `rgba(200,235,255,${a*.6})`; c.beginPath(); c.arc(p.x,p.y,p.size,0,6.28); c.stroke(); }
-      else { const g = c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size); g.addColorStop(0,`rgba(45,45,48,${a*.55})`); g.addColorStop(1,"rgba(45,45,48,0)"); c.fillStyle = g; c.beginPath(); c.arc(p.x,p.y,p.size,0,6.28); c.fill(); }
+      else { const col = p.type==="trail" ? "205,210,215" : "45,45,48", al = p.type==="trail" ? a*.5 : a*.55;
+        const g = c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size); g.addColorStop(0,`rgba(${col},${al})`); g.addColorStop(1,`rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(p.x,p.y,p.size,0,6.28); c.fill(); }
     }
-    // foc și fum continuu de la punctul lovit
-    if(t>0 && !(sunk && t>2.2)){ const fx = sx + st.hx*L, fy = wl - h*1.1 + sinkY;
+    // racheta
+    if(t < T_IMP){ c.save(); c.translate(mx,my); missile(c, ang, now); c.restore(); }
+    // foc și fum continuu
+    if(impT>0 && !(sunk && impT>2.3)){ const fx = hitX, fy = wl - h*1.1 + sinkY;
       add("fire", fx+rand(-h,h), fy, 2, () => ({vx:rand(-15,15),vy:rand(-40,-10),size:rand(h*.8,h*1.6),life:rand(.3,.55)}));
       add("smoke", fx+rand(-h,h), fy-h, 1, () => ({vx:rand(5,25),vy:rand(-50,-25),size:rand(h,h*2),life:rand(1.2,2)})); }
-    if(sunk && t>1.2) add("bubble", sx+rand(-L*.4,L*.4), wl+rand(4,30), 1, () => ({size:rand(1.5,4),life:1.5}));
-    // fulger
-    st.events.forEach(ev => { const d = t - ev.t; if(d>=0 && d<.18){ c.fillStyle = `rgba(255,250,235,${(1-d/.18)*(ev.big?.85:.6)})`; c.fillRect(-20,-20,W+40,H+40); } });
-    // vignetă cinematică
-    const vg = c.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.6)"); c.fillStyle = vg; c.fillRect(-20,-20,W+40,H+40);
+    if(sunk && impT>1.2) add("bubble", rand(-L*.4,L*.4), wl+rand(4,30), 1, () => ({size:rand(1.5,4),life:1.5}));
+    c.restore();
+    // ---- HUD dronă (pe ecran) ----
+    const sx = W/2 + (mx - camX)*z, sy = wl + (my - wl)*z;
+    c.font = "600 11px Rajdhani, monospace"; c.textBaseline = "alphabetic";
+    if(t < T_IMP){
+      const dist = Math.max(0, (hitX - mx)/W*0.9);
+      brackets(c, sx, sy, 22, t<1.1 ? "rgba(120,255,220,.9)" : "rgba(255,190,90,.95)", t<1.1 ? "URMĂRIRE ȚINTĂ" : "TERMINAL");
+      c.fillStyle = "rgba(170,255,235,.85)";
+      c.fillText("DIST " + dist.toFixed(2) + " km   VIT 940 km/h   ALT " + Math.max(0,(wl-my)/2|0) + " m", 14, 20);
+      if(t>1.15){ const shipS = W/2 + (hitX - camX)*z; brackets(c, shipS, wl - h*z*1.2, 30*z, "rgba(255,90,70,.9)", "ȚINTĂ"); }
+    }
+    // cadru dronă
+    c.strokeStyle = "rgba(170,255,235,.25)"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(W/2-14,H/2); c.lineTo(W/2-5,H/2); c.moveTo(W/2+5,H/2); c.lineTo(W/2+14,H/2); c.moveTo(W/2,H/2-14); c.lineTo(W/2,H/2-5); c.moveTo(W/2,H/2+5); c.lineTo(W/2,H/2+14); c.stroke();
+    // fulger la impact
+    st.events.forEach(ev => { const d = impT - ev.t; if(d>=0 && d<.18){ c.fillStyle = `rgba(255,250,235,${(1-d/.18)*(ev.big?.85:.6)})`; c.fillRect(0,0,W,H); } });
+    const vg = c.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.8); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.55)"); c.fillStyle = vg; c.fillRect(0,0,W,H);
     c.restore();
     const tc = $("kcTc"); if(tc){ const ms = Math.max(0,t)*1000|0; tc.textContent = "00:0" + (ms/1000|0) + ":" + String((ms%1000)/10|0).padStart(2,"0"); }
-    if(now < endT) raf = requestAnimationFrame(frame); else close();
+    if(impT >= 0 && !st.titled){ st.titled = true; $("kcTitle").textContent = st.title; $("kcTitle").style.animation = "none"; void $("kcTitle").offsetWidth; $("kcTitle").style.animation = ""; }
+    if(t < st.dur) raf = requestAnimationFrame(frame); else close();
   }
-  function boom(x,y,big){
-    const k = big ? 1.5 : 1, L = Math.min(W*.84,560);
+  function boom(x,y,big,L){
+    const k = big ? 1.5 : 1;
     add("fire", x, y, big?26:16, () => ({vx:rand(-140,140)*k,vy:rand(-160,30)*k,size:rand(14,30)*k,life:rand(.35,.8)}));
     add("spark", x, y, big?60:36, () => { const a = rand(-3.1,0), v = rand(180,520)*k; return {vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.4,1)}; });
     add("debris", x, y, big?18:9, () => ({vx:rand(-260,260)*k,vy:rand(-420,-120)*k,size:rand(4,11),life:rand(.8,1.6)}));
@@ -771,24 +854,24 @@ const KC = (() => {
     add("splash", x, y+L*.04, big?40:22, () => ({vx:rand(-120,120),vy:rand(-420,-180)*k,size:rand(1.5,3.5),life:1.2}));
   }
   function close(){
+    const cb = st && st.onImpact && !st.events[0].done ? st.onImpact : null;
     cancelAnimationFrame(raf); raf = 0; st = null; parts = [];
+    if(cb) cb();   // dacă a fost sărită, sunetul impactului tot se aude
     const el = $("kc"); el.classList.add("out"); setTimeout(() => { el.classList.add("hidden"); el.classList.remove("out"); }, 350);
   }
   return {
     get on(){ return on; },
     toggle(){ on = !on; store("bn_cine", on?"1":"0"); return on; },
-    duration(sunk){ return on ? (sunk ? 3000 : 1700) : 0; },
-    play({type=-1, sunk=false, title="", sub=""}){
-      if(!on) return;
+    duration(sunk){ return on ? (sunk ? 4700 : 3300) : 0; },
+    play({type=-1, sunk=false, title="", sub="", onImpact=null}){
+      if(!on){ onImpact && onImpact(); return; }
       const el = $("kc"); cv = $("kcCanvas"); cx = cv.getContext("2d");
       el.classList.remove("hidden","out"); size(); parts = [];
-      $("kcTitle").textContent = title; $("kcSub").textContent = sub;
-      $("kcTitle").style.animation = "none"; void $("kcTitle").offsetWidth; $("kcTitle").style.animation = "";
-      const pre = .28, hx = rand(-.25,.3);
-      const events = [{t:0, x:hx, big:sunk}];
-      if(sunk){ events.push({t:.55, x:hx+rand(-.25,-.1), big:false, y:.6}, {t:.95, x:hx+rand(.08,.22), big:true, y:.4}); }
-      st = {t0: performance.now() + pre*1000, pre, type: type<0 ? 1 : type, sunk, hx, events, last:0};
-      endT = st.t0 + (sunk ? 2700 : 1450);
+      $("kcTitle").textContent = "RACHETĂ LANSATĂ"; $("kcSub").textContent = sub;
+      const hx = rand(-.25,.3), events = [{t:0, x:hx, big:sunk}];
+      if(sunk) events.push({t:.55, x:hx+rand(-.25,-.1), big:false, y:.6}, {t:.95, x:hx+rand(.08,.22), big:true, y:.4});
+      st = {t0: performance.now(), type: type<0 ? 1 : type, sunk, hx, events, last:0, title, onImpact, dur: T_IMP + (sunk ? 2.75 : 1.35)};
+      SFX.play("chase");
       cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
     },
     skip(){ if(st) close(); }
@@ -831,10 +914,26 @@ const RADAR = (() => {
 window.addEventListener("resize", () => RADAR.relayout());
 window.addEventListener("scroll", () => RADAR.relayout(), {passive:true});
 
+/* ---------- niveluri & dificultate ---------- */
+function setLevel(l){
+  if(!LEVELS[l]) l = 1;
+  S.level = l; N = LEVELS[l].n;
+  const L = LEVELS[l];
+  const tags = document.querySelector(".hero-title .tags");
+  if(tags) tags.innerHTML = `<span>${L.fleet.length} nave</span><span>Tablă ${L.n}×${L.n}</span><span>2 jucători</span>`;
+  document.querySelectorAll("#levelPick .lvl").forEach(b => b.classList.toggle("on", +b.dataset.l===l));
+}
+function setDiff(d){
+  if(!["usor","normal","greu"].includes(d)) d = "normal";
+  S.diff = d;
+  document.querySelectorAll("#diffPick .df").forEach(b => b.classList.toggle("on", b.dataset.d===d));
+}
+
 /* ---------- table ---------- */
 const boards = {};
 function buildBoard(id, kind, onTap){
   const el = $(id); el.innerHTML = ""; el.className = "board " + kind;
+  el.style.gridTemplateColumns = "16px repeat(" + N + ",minmax(0,1fr))";
   const put = (d,row,col) => { d.style.gridRow = String(row); d.style.gridColumn = String(col); el.appendChild(d); return d; };
   put(Object.assign(document.createElement("div"), {className:"lbl"}),1,1);
   for(let c=0;c<N;c++) put(Object.assign(document.createElement("div"), {className:"lbl", textContent:String(c+1)}),1,c+2);
@@ -850,11 +949,11 @@ function buildBoard(id, kind, onTap){
   if(kind.indexOf("enemy")>=0){
     const sc = document.createElement("div"); sc.className = "scope";
     let ticks = "";
-    for(let a=0;a<360;a+=5){ const long = a%30===0, r1 = long ? 45.5 : 47, rad = a*Math.PI/180;
-      ticks += `<line x1="${50+Math.sin(rad)*r1}" y1="${50-Math.cos(rad)*r1}" x2="${50+Math.sin(rad)*49}" y2="${50-Math.cos(rad)*49}" stroke-width="${long?.45:.25}"/>`;
-      if(long) ticks += `<text x="${50+Math.sin(rad)*42.3}" y="${50-Math.cos(rad)*42.3+1}">${String(a).padStart(3,"0")}</text>`; }
-    sc.innerHTML = `<div class="beam"></div><svg viewBox="0 0 100 100" class="bezel"><g class="rg"><circle cx="50" cy="50" r="12"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="49"/><line x1="50" y1="1" x2="50" y2="99"/><line x1="1" y1="50" x2="99" y2="50"/></g><g class="tk">${ticks}</g><circle cx="50" cy="50" r="1.2" class="ctr"/></svg><div class="scan"></div>`;
-    sc.style.gridRow = "2 / span 10"; sc.style.gridColumn = "2 / span 10";
+    for(let a=0;a<360;a+=5){ const long = a%30===0, r1 = long ? 44.7 : 46, rad = a*Math.PI/180;
+      ticks += `<line x1="${50+Math.sin(rad)*r1}" y1="${50-Math.cos(rad)*r1}" x2="${50+Math.sin(rad)*47.2}" y2="${50-Math.cos(rad)*47.2}" stroke-width="${long?.45:.25}"/>`;
+      if(long) ticks += `<text x="${50+Math.sin(rad)*41.4}" y="${50-Math.cos(rad)*41.4+.9}">${String(a).padStart(3,"0")}</text>`; }
+    sc.innerHTML = `<div class="beam"></div><svg viewBox="0 0 100 100" class="bezel"><defs><radialGradient id="xfade" cx="50" cy="50" r="71" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5af0d7" stop-opacity=".7"/><stop offset=".45" stop-color="#5af0d7" stop-opacity=".3"/><stop offset="1" stop-color="#5af0d7" stop-opacity=".05"/></radialGradient></defs><g class="rg"><circle cx="50" cy="50" r="11.8" style="stroke-opacity:.62"/><circle cx="50" cy="50" r="23.6" style="stroke-opacity:.46"/><circle cx="50" cy="50" r="35.4" style="stroke-opacity:.32"/><circle cx="50" cy="50" r="47.2" style="stroke-opacity:.2"/><circle cx="50" cy="50" r="59" style="stroke-opacity:.11"/><circle cx="50" cy="50" r="70.7" style="stroke-opacity:.05"/><line x1="-21" y1="50" x2="121" y2="50" stroke="url(#xfade)"/><line x1="50" y1="-21" x2="50" y2="121" stroke="url(#xfade)"/><line x1="0" y1="0" x2="100" y2="100" stroke="url(#xfade)" style="stroke-opacity:.5"/><line x1="100" y1="0" x2="0" y2="100" stroke="url(#xfade)" style="stroke-opacity:.5"/></g><g class="tk">${ticks}</g><circle cx="50" cy="50" r="1.2" class="ctr"/></svg><div class="scan"></div>`;
+    sc.style.gridRow = "2 / span " + N; sc.style.gridColumn = "2 / span " + N;
     el.appendChild(sc);
   }
   if(onTap) el.addEventListener("click", e => {
@@ -880,9 +979,10 @@ function shipSVG(theme, p, h){
   const L = p.len, W = L*100, id = "s"+theme+p.i+(h?"h":"v")+Math.random().toString(36).slice(2,6);
   let g = "";
   if(theme==="vapoare"){
-    const P = id, B = [34,28,25,17,23][p.i] || 25;
+    const ty = p.type!=null ? p.type : p.i;
+    const P = id, B = [34,28,25,17,23][ty] || 25;
     const hull = (b,dy=0) => { const y = v => (v+dy).toFixed(1); return `M10,${y(50-b*.8)} Q10,${y(50-b)} 32,${y(50-b)} L${W*.6},${y(50-b)} C${W*.82},${y(50-b)} ${W-16},${y(50-b*.5)} ${W-3},${y(50)} C${W-16},${y(50+b*.5)} ${W*.82},${y(50+b)} ${W*.6},${y(50+b)} L32,${y(50+b)} Q10,${y(50+b)} 10,${y(50+b*.8)} Z`; };
-    const sub = p.i===3, boat = p.i===4;
+    const sub = ty===3, boat = ty===4;
     g += `<defs>
       <linearGradient id="${P}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sub?"#4a545b":boat?"#f2f5f7":"#bcc6cd"}"/><stop offset=".55" stop-color="${sub?"#2c343a":boat?"#c9d1d7":"#8d99a2"}"/><stop offset="1" stop-color="${sub?"#1a1f23":boat?"#9aa6ae":"#68747d"}"/></linearGradient>
       <linearGradient id="${P}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d464d"/><stop offset="1" stop-color="#161b1f"/></linearGradient>
@@ -897,25 +997,25 @@ function shipSVG(theme, p, h){
     const mast = (x) => `<circle cx="${x}" cy="50" r="7" fill="#d9e0e4" stroke="#20272c" stroke-width="1.5"/><line x1="${x-14}" y1="50" x2="${x+14}" y2="50" stroke="#2b343a" stroke-width="2"/><rect x="${x-3}" y="36" width="6" height="28" rx="2" fill="#4a555d"/><circle cx="${x}" cy="50" r="2.5" fill="#ff5a3c"/>`;
     const funnel = (x) => `<ellipse cx="${x}" cy="50" rx="11" ry="8" fill="#39434a" stroke="#141a1e" stroke-width="1.5"/><ellipse cx="${x+1}" cy="50" rx="7" ry="4.5" fill="#0d1114"/>`;
     const jet = (x,y,sc=1) => `<path transform="translate(${x},${y}) rotate(90) scale(${sc})" d="M0,-9 L2.5,-3 L10,1 L10,3.5 L2.5,2 L1.6,7 L5,9 L5,10.5 L-5,10.5 L-5,9 L-1.6,7 L-2.5,2 L-10,3.5 L-10,1 L-2.5,-3Z" fill="#c9d1d6" stroke="#2a3238" stroke-width=".8"/>`;
-    if(p.i===0){ // portavion
+    if(ty===0){ // portavion
       g += `<path d="M16,${50-B+3} L${W-46},${50-B+3} L${W-16},50 L${W-46},${50+B-3} L16,${50+B-3}Z" fill="#4c555b" stroke="#2a3136" stroke-width="1.5"/>`;
       g += `<path d="M24,50 H${W-60}" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-dasharray="10 8"/><path d="M40,${50+B-8} L${W*.55},${50-B+8}" stroke="rgba(255,220,90,.8)" stroke-width="1.6" stroke-dasharray="7 6"/>`;
       g += `<path d="M24,${50-B+7} H${W*.5} M24,${50+B-7} H${W*.4}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>`;
       g += `<rect x="${W*.3}" y="${50-B+4}" width="26" height="12" fill="#5f686e" stroke="#2a3136"/>`;
       g += `<rect x="${W*.6}" y="${50+B-19}" width="${W*.13}" height="16" rx="3" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.5"/><rect x="${W*.64}" y="${50+B-16}" width="${W*.05}" height="10" fill="#6d7880"/><circle cx="${W*.705}" cy="${50+B-11}" r="3" fill="#ff5a3c"/>`;
       [[W*.16,36],[W*.16,64],[W*.24,30],[W*.24,58],[W*.82,40],[W*.74,62]].forEach(([x,y]) => g += jet(x,y,1.05));
-    } else if(p.i===1){ // crucișător
+    } else if(ty===1){ // crucișător
       g += turret(W*.8,true) + turret(W*.67,true) + turret(W*.16,true,-1);
       g += vls(W*.55,4);
       g += `<path d="M${W*.3},${50-B*.55} L${W*.5},${50-B*.55} L${W*.53},50 L${W*.5},${50+B*.55} L${W*.3},${50+B*.55}Z" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.6"/>`;
       g += `<rect x="${W*.35}" y="${50-B*.35}" width="${W*.12}" height="${B*.7}" rx="3" fill="#a7b2b9" stroke="#2b343a" stroke-width="1"/>`;
       g += funnel(W*.33) + mast(W*.44);
-    } else if(p.i===2){ // distrugător
+    } else if(ty===2){ // distrugător
       g += turret(W*.82,false) + vls(W*.66,3);
       g += `<path d="M${W*.36},${50-B*.6} L${W*.56},${50-B*.5} L${W*.62},50 L${W*.56},${50+B*.5} L${W*.36},${50+B*.6}Z" fill="url(#${P}m)" stroke="#20272c" stroke-width="1.6"/>`;
       g += funnel(W*.4) + mast(W*.5);
       g += `<circle cx="${W*.15}" cy="50" r="${B*.62}" fill="#56616a" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/><text x="${W*.15}" y="55" font-size="15" font-family="Arial" font-weight="700" fill="rgba(255,255,255,.8)" text-anchor="middle">H</text>`;
-    } else if(p.i===3){ // submarin
+    } else if(ty===3){ // submarin
       g += `<path d="M${W*.5},43 L${W*.66},43 C${W*.72},43 ${W*.72},57 ${W*.66},57 L${W*.5},57 C${W*.45},57 ${W*.45},43 ${W*.5},43Z" fill="#2a3237" stroke="#0e1215" stroke-width="1.5"/><path d="M${W*.52},45 L${W*.64},45" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>`;
       g += `<path d="M${W*.57},34 L${W*.57},66" stroke="#1b2125" stroke-width="4" stroke-linecap="round"/>`;
       g += `<path d="M14,36 L14,64 M8,50 L24,50" stroke="#1b2125" stroke-width="4" stroke-linecap="round"/>`;
@@ -996,7 +1096,7 @@ function renderShips(boardId, list){
 }
 
 /* ---------- flotă / așezare ---------- */
-function newFleet(){ return T().items.map(([name,len,emoji],i) => ({i,name,len,emoji,cells:[],h:true})); }
+function newFleet(){ return T().items.map(([name,len,emoji,type],i) => ({i,name,len,emoji,type,cells:[],h:true})); }
 function occupancy(except){
   const g = grid(-1);
   S.fleet.forEach(p => { if(p.i!==except) p.cells.forEach(([r,c]) => g[r][c] = p.i); });
@@ -1025,7 +1125,7 @@ function noTouch(cells, occ){
   });
 }
 function randomFleet(items){
-  const fl = items.map(([name,len,emoji],i) => ({i,name,len,emoji,cells:[],h:true}));
+  const fl = items.map(([name,len,emoji,type],i) => ({i,name,len,emoji,type,cells:[],h:true}));
   const occ = () => { const g = grid(-1); fl.forEach(p => p.cells.forEach(([r,c]) => g[r][c] = p.i)); return g; };
   for(let attempt=0; attempt<500; attempt++){
     fl.forEach(p => p.cells = []);
@@ -1169,7 +1269,7 @@ function resultFor(r,c){
   const res = {t:"res", r, c, hit: idx>=0, gameId:S.gameId};
   if(idx>=0){
     const p = S.fleet[idx];
-    if(p.cells.every(([a,b]) => S.incoming[a][b]===2)) res.sunk = {i:p.i, name:p.name, emoji:p.emoji, cells:p.cells};
+    if(p.cells.every(([a,b]) => S.incoming[a][b]===2)) res.sunk = {i:p.i, type:p.type, name:p.name, emoji:p.emoji, cells:p.cells};
   }
   res.lost = S.fleet.every(p => p.cells.every(([a,b]) => S.incoming[a][b]===2));
   return res;
@@ -1206,20 +1306,18 @@ function applyShot(r,c,quiet){
       if(res.sunk){
         msg += "ți-a " + T().sunk + " " + res.sunk.name + "! " + res.sunk.emoji; buzz([100,50,250]);
         SFX.play("sunk", S.theme); FX.vignette(); if(vis) FX.explode(x,y,true); else FX.shake(12);
-        if(KC.on) KC.play({type:res.sunk.i, sunk:true, title:"NAVĂ PIERDUTĂ", sub:res.sunk.name + " · " + coord(r,c)});
-        else FX.pop(cap(T().sunk)+"!", "Ți-a "+T().sunk+" "+res.sunk.name, "#ff6b6b");
+        FX.pop(cap(T().sunk)+"!", "Ți-a "+T().sunk+" "+res.sunk.name, "#ff6b6b");
       } else if(res.hit){
         msg += "lovit! 💥"; buzz(150);
         SFX.play("hit"); SFX.play("alarm"); FX.vignette(); if(vis) FX.explode(x,y,false); else FX.shake(6);
-        if(KC.on) KC.play({type:idx, sunk:false, title:"EȘTI LOVIT!", sub:S.fleet[idx].name + " · " + coord(r,c)});
-        else FX.pop("Ești lovit!", coord(r,c), "#ff6b6b");
+        FX.pop("Ești lovit!", coord(r,c), "#ff6b6b");
       } else {
         msg += "ratat.";
         SFX.play("miss", S.theme); if(vis) FX.splash(x,y,S.theme);
       }
       $("gameLog").textContent = msg;
     }
-    if(res.lost) setTimeout(() => endGame(false), quiet ? 0 : 1400 + KC.duration(true));
+    if(res.lost) setTimeout(() => endGame(false), quiet ? 0 : 1400);
     send(res);
   } else send(resultFor(r,c));
   renderGame();
@@ -1234,7 +1332,7 @@ function onRes(m){
   if(S.outgoing[r][c]!==3) S.outgoing[r][c] = m.hit ? 2 : 1;
   if(m.sunk && Array.isArray(m.sunk.cells) && !S.oppSunk.some(s => s.i===m.sunk.i)){
     const cells = m.sunk.cells.filter(x => Array.isArray(x) && x[0]>=0 && x[0]<N && x[1]>=0 && x[1]<N);
-    S.oppSunk.push({i:m.sunk.i, name:String(m.sunk.name||""), emoji:String(m.sunk.emoji||""), cells});
+    S.oppSunk.push({i:m.sunk.i, type:+m.sunk.type||0, name:String(m.sunk.name||""), emoji:String(m.sunk.emoji||""), cells});
     cells.forEach(([a,b]) => S.outgoing[a][b] = 3);
   }
   if(fresh){
@@ -1242,14 +1340,14 @@ function onRes(m){
     const [x,y] = FX.center(boards.enemyBoard[r][c]);
     if(m.sunk){
       msg += "ai " + T().sunk + " " + m.sunk.name + "! 🎉"; buzz([60,40,60]);
-      SFX.play("sunk", S.theme); FX.explode(x,y,true);
-      if(KC.on) KC.play({type:+m.sunk.i, sunk:true, title:"SCUFUNDAT!", sub:String(m.sunk.name||"") + " · " + coord(r,c)});
-      else FX.pop(cap(T().sunk)+"!", String(m.sunk.name||""), "#ffd23f");
+      FX.explode(x,y,true);
+      if(KC.on) KC.play({type:+m.sunk.type||0, sunk:true, title:"SCUFUNDAT!", sub:String(m.sunk.name||"") + " · " + coord(r,c), onImpact:() => SFX.play("sunk", S.theme)});
+      else { SFX.play("sunk", S.theme); FX.pop(cap(T().sunk)+"!", String(m.sunk.name||""), "#ffd23f"); }
     } else if(m.hit){
       msg += "lovit! 💥"; buzz(60);
-      SFX.play("hit"); FX.explode(x,y,false);
-      if(KC.on) KC.play({type:-1, sunk:false, title:"LOVITURĂ DIRECTĂ", sub:"Țintă la " + coord(r,c)});
-      else FX.pop("Lovit!", coord(r,c), "#ffb020");
+      FX.explode(x,y,false);
+      if(KC.on) KC.play({type:-1, sunk:false, title:"LOVITURĂ DIRECTĂ", sub:"Țintă la " + coord(r,c), onImpact:() => SFX.play("hit")});
+      else { SFX.play("hit"); FX.pop("Lovit!", coord(r,c), "#ffb020"); }
     } else {
       msg += "ratat.";
       SFX.play("miss", S.theme); FX.splash(x,y,S.theme); FX.pop("Ratat", coord(r,c), "#bfe3ff");
@@ -1306,7 +1404,7 @@ function renderGame(){
     else paint(E[r][c], "pend"+last);
   }
   const lens = {}; T().items.forEach(([n,l],i) => lens[i] = l);
-  renderShips("enemyBoard", S.oppSunk.map(sk => ({key:"e"+sk.i, theme:S.theme, piece:{i:sk.i, len:sk.cells.length || lens[sk.i]}, cells:sk.cells, cls:"wreck sinking"})));
+  renderShips("enemyBoard", S.oppSunk.map(sk => ({key:"e"+sk.i, theme:S.theme, piece:{i:sk.i, type:sk.type, len:sk.cells.length || lens[sk.i]}, cells:sk.cells, cls:"wreck sinking"})));
 
   const M = boards.myBoard;
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){
@@ -1326,6 +1424,7 @@ function renderGame(){
   $("oppAfloat").textContent = "Căpitan · " + (T().items.length - S.oppSunk.length) + " " + word + " rămase";
   $("myAfloat").textContent = "Comandant · " + myLeft + " " + word + " rămase";
   const ep = $("enemyPieces"); ep.innerHTML = "";
+  ep.classList.toggle("many", T().items.length>5);
   T().items.forEach(([name,len,emoji],i) => {
     const s = document.createElement("span");
     s.className = "ic" + (S.oppSunk.some(x => x.i===i) ? " gone" : "");
@@ -1340,7 +1439,7 @@ function send(m){ if(isConnected()){ try{ conn.send(m); }catch(e){} } }
 function sendHello(){
   const shots = [];
   if(S.outgoing) for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(S.outgoing[r][c]!==0) shots.push([r,c]);
-  send({t:"hello", v:1, role:S.role, name:S.myName, theme: S.role==="host" ? S.theme : undefined,
+  send({t:"hello", v:1, role:S.role, name:S.myName, theme: S.role==="host" ? S.theme : undefined, level: S.role==="host" ? S.level : undefined,
         gameId:S.gameId, ready:S.meReady, shots});
 }
 function setBanner(msg){
@@ -1435,6 +1534,7 @@ function onMsg(m){
       S.oppName = String(m.name||"").slice(0,16);
       if(S.role==="guest"){
         if(m.theme && THEMES[m.theme]) setTheme(m.theme);
+        if(m.level && LEVELS[m.level] && m.gameId!==S.gameId) setLevel(+m.level);
         if(m.gameId!==S.gameId || S.phase==="home"){
           S.gameId = m.gameId;
           $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră";
@@ -1497,9 +1597,38 @@ function makeBot(){
     B.fleet = randomFleet(T().items);
     B.grid = grid(-1); B.fleet.forEach(p => p.cells.forEach(([r,c]) => B.grid[r][c] = p.i));
     B.hits = grid(0); B.know = grid(0);
+    B.left = T().items.map(x => x[1]);
+  }
+  function pickHard(){
+    // hartă de probabilitate: câte poziții valide ale navelor rămase acoperă fiecare pătrat
+    const K = B.know, open = [];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(K[r][c]===2) open.push([r,c]);
+    const sc = grid(0);
+    for(const len of B.left){
+      for(let r=0;r<N;r++) for(let c=0;c<N;c++) for(const h of [true,false]){
+        const cells = cellsFor(len,r,c,h); if(!cells) continue;
+        if(cells.some(([a,b]) => K[a][b]===1 || K[a][b]===3)) continue;
+        const hits = cells.filter(([a,b]) => K[a][b]===2).length;
+        if(open.length && !hits) continue;
+        const w = open.length ? 1 + hits*hits*6 : 1;
+        cells.forEach(([a,b]) => { if(K[a][b]===0) sc[a][b] += w; });
+      }
+    }
+    let best = -1, pool = [];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(K[r][c]===0){
+      if(sc[r][c]>best){ best = sc[r][c]; pool = [[r,c]]; } else if(sc[r][c]===best) pool.push([r,c]);
+    }
+    return pool.length && best>0 ? pool[rnd(pool.length)] : null;
   }
   function pickShot(){
     const K = B.know, ok = (r,c) => r>=0&&r<N&&c>=0&&c<N&&K[r][c]===0;
+    if(S.diff==="usor"){
+      const all = []; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(ok(r,c)) all.push([r,c]);
+      // din când în când caută și în jurul unei lovituri
+      if(Math.random()<.35){ const adj = []; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(K[r][c]===2) [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => ok(r+dr,c+dc) && adj.push([r+dr,c+dc])); if(adj.length) return adj[rnd(adj.length)]; }
+      return all[rnd(all.length)];
+    }
+    if(S.diff==="greu"){ const hp = pickHard(); if(hp) return hp; }
     const open = []; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(K[r][c]===2) open.push([r,c]);
     if(open.length){
       if(open.length>1){
@@ -1532,14 +1661,14 @@ function makeBot(){
         const {r,c} = m; if(B.hits[r][c]) return;
         B.hits[r][c] = 1;
         const idx = B.grid[r][c], res = {t:"res", r, c, hit: idx>=0, gameId:B.gameId};
-        if(idx>=0){ const p = B.fleet[idx]; if(p.cells.every(([a,b]) => B.hits[a][b])) res.sunk = {i:p.i, name:p.name, emoji:p.emoji, cells:p.cells}; }
+        if(idx>=0){ const p = B.fleet[idx]; if(p.cells.every(([a,b]) => B.hits[a][b])) res.sunk = {i:p.i, type:p.type, name:p.name, emoji:p.emoji, cells:p.cells}; }
         res.lost = B.fleet.every(p => p.cells.every(([a,b]) => B.hits[a][b]));
         later(() => toHost(res), 250);
         if(res.lost){ B.over = true; return; }
         later(() => { const [rr,cc] = pickShot(); B.last = [rr,cc]; toHost({t:"shot", r:rr, c:cc, gameId:B.gameId}); }, 2300 + rnd(900));
       } else if(m.t==="res"){
         B.know[m.r][m.c] = m.hit ? 2 : 1;
-        if(m.sunk) m.sunk.cells.forEach(([a,b]) => B.know[a][b] = 3);
+        if(m.sunk){ m.sunk.cells.forEach(([a,b]) => B.know[a][b] = 3); const k = B.left.indexOf(m.sunk.cells.length); if(k>=0) B.left.splice(k,1); }
         if(m.lost) B.over = true;
       }
     }
@@ -1645,6 +1774,11 @@ window.addEventListener("beforeunload", e => { if(S.phase==="place"||S.phase==="
 $("mute").textContent = SFX.muted ? "🔇" : "🔊";
 $("mute").onclick = () => { const m = SFX.toggle(); $("mute").textContent = m ? "🔇" : "🔊"; if(!m) SFX.play("tick"); };
 document.addEventListener("pointerdown", () => SFX.unlock(), {capture:true});
+
+// niveluri
+document.querySelectorAll("#levelPick .lvl").forEach(b => b.onclick = () => { setLevel(+b.dataset.l); store("bn_level", String(S.level)); SFX.play("tick"); });
+document.querySelectorAll("#diffPick .df").forEach(b => b.onclick = () => { setDiff(b.dataset.d); store("bn_diff", S.diff); SFX.play("tick"); });
+setLevel(+(load("bn_level")||1)); setDiff(load("bn_diff")||"normal");
 
 // nave în scena de start
 try{
