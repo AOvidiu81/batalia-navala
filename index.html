@@ -268,7 +268,9 @@
   #kc{position:fixed;inset:0;z-index:43;background:#000;display:flex;flex-direction:column;justify-content:center;cursor:pointer;animation:kcIn .12s ease-out}
   @keyframes kcIn{from{opacity:0}}
   #kc.out{opacity:0;transition:opacity .35s}
-  #kc canvas{width:100%;height:62vh;max-height:430px;display:block}
+  #kc .kc-stage{position:relative;width:100%;height:62vh;max-height:520px}
+  #kc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #kc canvas.hidden{display:none!important}
   .kc-top,.kc-bot{font-family:Rajdhani,monospace;color:#d8fff6;letter-spacing:2px;padding:10px 16px}
   .kc-top{font-size:12px;display:flex;align-items:center;gap:8px;opacity:.85}
   .kc-top .rec{width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px #ff3b30;animation:recb 1s steps(2) infinite}
@@ -334,6 +336,11 @@
         <button class="lvl" data-l="3"><b>Nivel 3</b><small>12×12 · 8 nave</small></button>
       </div>
       <button id="btnHost" class="prim mt">⚓ Creează joc online</button>
+      <label style="margin-top:12px">Reguli</label>
+      <div class="seg" id="rulePick">
+        <button class="rl" data-r="classic"><b>1 tragere</b><small>pe tură, alternativ</small></button>
+        <button class="rl" data-r="bonus"><b>Până ratezi</b><small>lovit = mai tragi</small></button>
+      </div>
       <div class="botbox">
         <button id="btnBot" class="sec">🎯 Antrenament contra calculatorului</button>
         <div class="seg small" id="diffPick">
@@ -434,7 +441,7 @@
   <button id="askYes" class="prim">Da</button><button id="askNo" class="sec mt">Anulează</button>
 </div></div>
 <div id="fx"></div>
-<div id="kc" class="hidden"><canvas id="kcCanvas"></canvas>
+<div id="kc" class="hidden"><div class="kc-stage"><canvas id="kc3" class="hidden"></canvas><canvas id="kcCanvas"></canvas></div>
   <div class="kc-top"><span class="rec"></span>CAMERA DRONĂ · LIVE<span class="kc-tc" id="kcTc">00:00:00</span></div>
   <div class="kc-bot"><b id="kcTitle">LOVITURĂ DIRECTĂ</b><small id="kcSub"></small></div>
   <div class="kc-skip">atinge ca să sari</div>
@@ -858,23 +865,491 @@ const KC = (() => {
     cancelAnimationFrame(raf); raf = 0; st = null; parts = [];
     if(cb) cb();   // dacă a fost sărită, sunetul impactului tot se aude
     const el = $("kc"); el.classList.add("out"); setTimeout(() => { el.classList.add("hidden"); el.classList.remove("out"); }, 350);
+    flushLater();
   }
+  function flushLater(){ setTimeout(() => { if(!S.paused && !(window.KC3 && KC3.busy)){ const q = S.pauseQ.splice(0); q.forEach(m => onMsg(m)); } }, 400); }
   return {
+    get busy(){ return !!st || !!(window.KC3 && KC3.busy); },
+    flushLater,
     get on(){ return on; },
     toggle(){ on = !on; store("bn_cine", on?"1":"0"); return on; },
-    duration(sunk){ return on ? (sunk ? 4700 : 3300) : 0; },
-    play({type=-1, sunk=false, title="", sub="", onImpact=null}){
+    duration(sunk){ return on ? (sunk ? 5200 : 3600) : 0; },
+    play(opts){
+      const {type=-1, sunk=false, title="", sub="", onImpact=null} = opts;
       if(!on){ onImpact && onImpact(); return; }
+      if(KC3.usable() && KC3.play(opts)) return;
       const el = $("kc"); cv = $("kcCanvas"); cx = cv.getContext("2d");
       el.classList.remove("hidden","out"); size(); parts = [];
       $("kcTitle").textContent = "RACHETĂ LANSATĂ"; $("kcSub").textContent = sub;
       const hx = rand(-.25,.3), events = [{t:0, x:hx, big:sunk}];
       if(sunk) events.push({t:.55, x:hx+rand(-.25,-.1), big:false, y:.6}, {t:.95, x:hx+rand(.08,.22), big:true, y:.4});
-      st = {t0: performance.now(), type: type<0 ? 1 : type, sunk, hx, events, last:0, title, onImpact, dur: T_IMP + (sunk ? 2.75 : 1.35)};
+      st = {t0: performance.now(), type: type<0 ? 1 : type, sunk, hx, events, last:0, title, onImpact, dur: T_IMP + (sunk ? 3.25 : 1.65)};
       SFX.play("chase");
       cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
     },
-    skip(){ if(st) close(); }
+    skip(){ if(st) close(); else if(window.KC3) KC3.skip(); }
+  };
+})();
+
+/* ---------- scenă 3D (WebGL / Three.js): dronă, rachetă, impact, scufundare ---------- */
+window.KC3 = (() => {
+  const URL3 = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js";
+  let loading = null, failed = false, G = null, st = null, raf = 0;
+  const okGL = (() => { try{ const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); }catch(e){ return false; } })();
+  const rand = (a,b) => a + Math.random()*(b-a);
+  const sm = (a,b,x) => { const t = Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+  const TI = 1.9; // momentul impactului (s)
+
+  function load(){
+    if(window.THREE) return Promise.resolve();
+    if(loading) return loading;
+    loading = new Promise((res, rej) => {
+      const sc = document.createElement("script"); sc.src = URL3; sc.async = true;
+      sc.onload = () => window.THREE ? res() : (failed = true, rej());
+      sc.onerror = () => { failed = true; rej(); };
+      document.head.appendChild(sc);
+      setTimeout(() => { if(!window.THREE){ failed = true; rej(); } }, 20000);
+    });
+    loading.catch(() => {});
+    return loading;
+  }
+
+  /* ---------- texturi generate ---------- */
+  function ctex(w,h,draw,rep){
+    const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+    t.encoding = THREE.sRGBEncoding; return t;
+  }
+  function texSoft(){ return ctex(64,64,(g)=>{ const r = g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,"rgba(255,255,255,1)"); r.addColorStop(.35,"rgba(255,255,255,.65)"); r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0,0,64,64); }); }
+  function texSmoke(){ return ctex(128,128,(g)=>{ for(let i=0;i<26;i++){ const x = 64+rand(-30,30), y = 64+rand(-30,30), rr = rand(14,34); const r = g.createRadialGradient(x,y,0,x,y,rr); const a = rand(.12,.3); r.addColorStop(0,`rgba(255,255,255,${a})`); r.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0,0,128,128); } }); }
+  function texDeck(){ return ctex(256,256,(g,w,h)=>{ g.fillStyle = "#6b7378"; g.fillRect(0,0,w,h);
+      for(let i=0;i<900;i++){ g.fillStyle = `rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},.025)`; g.fillRect(rand(0,w),rand(0,h),rand(2,10),rand(2,10)); }
+      g.strokeStyle = "rgba(30,35,38,.45)"; g.lineWidth = 1.5; for(let x=0;x<=w;x+=64){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } for(let y=0;y<=h;y+=32){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,.05)"; for(let i=0;i<40;i++) g.fillRect(rand(0,w),rand(0,h),rand(10,40),1); }, [0.08,0.08]); }
+  function texHull(){ return ctex(256,128,(g,w,h)=>{ const gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0,"#8a949b"); gr.addColorStop(1,"#6b757c"); g.fillStyle = gr; g.fillRect(0,0,w,h);
+      for(let i=0;i<70;i++){ const x = rand(0,w); g.fillStyle = `rgba(60,40,30,${rand(.03,.09)})`; g.fillRect(x, rand(0,h*.4), rand(1,3), rand(10,60)); }
+      g.strokeStyle = "rgba(40,45,50,.25)"; for(let x=0;x<w;x+=42){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } }, [0.05,0.12]); }
+  function texVLS(){ return ctex(128,128,(g,w,h)=>{ g.fillStyle = "#4d555a"; g.fillRect(0,0,w,h); g.strokeStyle = "#2a2f33"; g.lineWidth = 3; for(let x=0;x<=w;x+=16) for(let y=0;y<=h;y+=16){ g.strokeRect(x+2,y+2,12,12); } }); }
+  function texFlight(num){ return ctex(1024,256,(g,w,h)=>{ g.fillStyle = "#3d4347"; g.fillRect(0,0,w,h);
+      for(let i=0;i<2500;i++){ g.fillStyle = `rgba(255,255,255,${rand(.01,.04)})`; g.fillRect(rand(0,w),rand(0,h),rand(1,6),rand(1,3)); }
+      g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.setLineDash([26,18]); g.beginPath(); g.moveTo(20,h*.5); g.lineTo(w-30,h*.5); g.stroke();
+      g.strokeStyle = "rgba(255,210,60,.85)"; g.setLineDash([18,14]); g.beginPath(); g.moveTo(40,h*.85); g.lineTo(w*.55,h*.12); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.strokeRect(6,6,w-12,h-12);
+      g.fillStyle = "rgba(255,255,255,.85)"; g.font = "bold 110px Arial"; g.save(); g.translate(w-150,h*.5); g.rotate(Math.PI/2); g.textAlign = "center"; g.fillText(num,0,38); g.restore(); }); }
+  function texNumber(txt){ return ctex(256,96,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle = "rgba(245,245,245,.92)"; g.font = "bold 70px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 4; g.fillText(txt,w/2,h/2+4); }); }
+  function texPad(){ return ctex(256,256,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 8; g.beginPath(); g.arc(128,128,100,0,6.28); g.stroke(); g.fillStyle = "rgba(255,255,255,.85)"; g.font = "bold 120px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("H",128,134); }); }
+
+  /* ---------- scena ---------- */
+  function init(){
+    const T = THREE;
+    if(T.ColorManagement) T.ColorManagement.legacyMode = false;   // culori corecte (sRGB)
+    const canvas = $("kc3");
+    const renderer = new T.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
+    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(52, 1, 0.5, 6000);
+    const sunDir = new T.Vector3(-0.62, 0.13, -0.77).normalize();
+    const FOG = new T.Color(0xc98a66);
+    scene.fog = new T.Fog(FOG, 380, 2600);
+
+    // cer
+    const sky = new T.Mesh(new T.SphereGeometry(4500, 32, 16), new T.ShaderMaterial({
+      side:T.BackSide, depthWrite:false, fog:false, uniforms:{uSun:{value:sunDir}},
+      vertexShader:`varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }`,
+      fragmentShader:`varying vec3 vDir; uniform vec3 uSun;
+        void main(){ vec3 d = normalize(vDir); float h = max(d.y,0.0);
+          vec3 zen = vec3(0.05,0.10,0.19), mid = vec3(0.28,0.36,0.47), hor = vec3(0.85,0.54,0.36);
+          vec3 col = mix(hor, mid, smoothstep(0.0,0.18,h)); col = mix(col, zen, smoothstep(0.15,0.7,h));
+          float s = max(dot(d,uSun),0.0);
+          col += vec3(1.0,0.55,0.25)*pow(s,6.0)*0.55 + vec3(1.0,0.85,0.6)*pow(s,900.0)*6.0;
+          float cl = sin(d.x*14.0+d.z*9.0)*sin(d.z*21.0-d.x*5.0); col += vec3(0.9,0.6,0.5)*smoothstep(0.55,0.95,cl)*smoothstep(0.02,0.08,h)*(1.0-smoothstep(0.1,0.3,h))*0.18;
+          if(d.y<0.0) col = hor*0.75;
+          gl_FragColor = vec4(col,1.0); }`
+    }));
+    sky.frustumCulled = false; scene.add(sky);
+
+    // ocean (valuri Gerstner)
+    const oceanU = { uTime:{value:0}, uSun:{value:sunDir}, uFog:{value:new T.Color(0.85,0.54,0.36)} };
+    const ocean = new T.Mesh(new T.PlaneGeometry(1400, 1400, 320, 320), new T.ShaderMaterial({
+      uniforms: oceanU, fog:false,
+      vertexShader:`uniform float uTime; varying vec3 vW; varying vec3 vN;
+        vec3 gw(vec2 dir, float A, float L, float spd, vec3 p, inout vec3 tg, inout vec3 bn){
+          float k = 6.2831/L; vec2 d = normalize(dir); float f = k*(dot(d,p.xz) - spd*uTime); float a = A;
+          tg += vec3(-d.x*d.x*a*k*sin(f), d.x*a*k*cos(f), -d.x*d.y*a*k*sin(f));
+          bn += vec3(-d.x*d.y*a*k*sin(f), d.y*a*k*cos(f), -d.y*d.y*a*k*sin(f));
+          return vec3(d.x*a*cos(f), a*sin(f), d.y*a*cos(f)); }
+        void main(){ vec4 wp = modelMatrix*vec4(position,1.0); vec3 p = wp.xyz;
+          vec3 tg = vec3(1.0,0.0,0.0), bn = vec3(0.0,0.0,1.0), o = vec3(0.0);
+          o += gw(vec2(1.0,0.3), 0.55, 62.0, 9.0, p, tg, bn);
+          o += gw(vec2(0.6,1.0), 0.35, 34.0, 7.0, p, tg, bn);
+          o += gw(vec2(-0.4,0.9), 0.18, 17.0, 5.0, p, tg, bn);
+          o += gw(vec2(0.9,-0.6), 0.10, 9.0, 3.6, p, tg, bn);
+          p += o; vW = p; vN = normalize(cross(bn, tg));
+          gl_Position = projectionMatrix*viewMatrix*vec4(p,1.0); }`,
+      fragmentShader:`uniform float uTime; uniform vec3 uSun; uniform vec3 uFog; varying vec3 vW; varying vec3 vN;
+        void main(){ vec3 N = normalize(vN);
+          N.x += 0.06*sin(vW.x*0.9+uTime*2.1)*sin(vW.z*0.7-uTime*1.3); N.z += 0.06*sin(vW.z*1.1+uTime*1.7)*sin(vW.x*0.5+uTime); N = normalize(N);
+          vec3 V = normalize(cameraPosition - vW); float ndv = max(dot(N,V),0.0);
+          float fr = 0.02 + 0.8*pow(1.0-ndv, 5.0);
+          vec3 R = reflect(-V,N); float rh = max(R.y,0.0);
+          vec3 sky = mix(vec3(0.62,0.42,0.33), vec3(0.16,0.24,0.33), smoothstep(0.0,0.3,rh));
+          vec3 deep = vec3(0.02,0.08,0.11), sc = vec3(0.05,0.20,0.24);
+          vec3 col = mix(deep, sc, pow(1.0-ndv,2.0)*0.6);
+          col = mix(col, sky, fr);
+          float s = max(dot(R,uSun),0.0); col += vec3(1.0,0.75,0.45)*(pow(s,90.0)*0.9 + pow(s,20.0)*0.18);
+          float crest = smoothstep(0.95,1.25,vW.y); col = mix(col, vec3(0.55,0.6,0.62), crest*0.12);
+          float d = length(vW - cameraPosition); col = mix(col, uFog, 1.0 - exp(-d*0.0011));
+          gl_FragColor = vec4(col,1.0); }`
+    }));
+    ocean.rotation.x = -Math.PI/2; scene.add(ocean);
+
+    // lumini
+    scene.add(new T.HemisphereLight(0x9fb4c8, 0x26343a, 0.5));
+    const sun = new T.DirectionalLight(0xffc48f, 1.7); sun.position.copy(sunDir).multiplyScalar(300); scene.add(sun);
+    const fill = new T.DirectionalLight(0x9fbfe0, 0.32); fill.position.set(80, 60, 200); scene.add(fill);
+    const flash = new T.PointLight(0xffaa55, 0, 260, 1.6); scene.add(flash);
+    const fbMat = new T.MeshBasicMaterial({color:0xffa040, transparent:true, opacity:0, depthWrite:false, fog:true, toneMapped:false});
+    const fireballs = [0,1,2,3,4,5,6,7,8,9].map(() => { const m = new T.Mesh(new T.SphereGeometry(1, 24, 16), fbMat.clone()); m.visible = false; scene.add(m); return m; });
+    const fireL = new T.PointLight(0xff7a2a, 0, 120, 1.8); scene.add(fireL);
+
+    // texturi + materiale
+    const tx = { soft:texSoft(), smoke:texSmoke(), deck:texDeck(), hull:texHull(), vls:texVLS(), pad:texPad() };
+    const M = {
+      hull: new T.MeshStandardMaterial({color:0xffffff, map:tx.hull, roughness:.62, metalness:.35}),
+      deck: new T.MeshStandardMaterial({color:0xffffff, map:tx.deck, roughness:.85, metalness:.2}),
+      sup:  new T.MeshStandardMaterial({color:0x9aa3a9, roughness:.6, metalness:.3}),
+      sup2: new T.MeshStandardMaterial({color:0x7d878d, roughness:.6, metalness:.3}),
+      dark: new T.MeshStandardMaterial({color:0x2b3034, roughness:.7, metalness:.4}),
+      black:new T.MeshStandardMaterial({color:0x111315, roughness:.9}),
+      glass:new T.MeshStandardMaterial({color:0x14222c, roughness:.15, metalness:.8, emissive:0x0a1a24}),
+      boot: new T.MeshStandardMaterial({color:0x4d1b18, roughness:.8}),
+      white:new T.MeshStandardMaterial({color:0xc9d0d4, roughness:.45, metalness:.2}),
+      sub:  new T.MeshStandardMaterial({color:0x22272a, roughness:.55, metalness:.45}),
+      vls:  new T.MeshStandardMaterial({map:tx.vls, roughness:.7, metalness:.3}),
+      jet:  new T.MeshStandardMaterial({color:0x8c969c, roughness:.5, metalness:.5}),
+      red:  new T.MeshBasicMaterial({color:0xff3b2f}),
+      wreck:new T.MeshStandardMaterial({color:0x1a1a1a, roughness:1})
+    };
+
+    // particule (sprite-uri refolosite)
+    const pool = []; window.__kc3pool = pool;
+    function spawn(o){
+      let p = null; for(const q of pool) if(!q.alive){ p = q; break; }
+      if(!p){ if(pool.length>=520) return null; const mat = new T.SpriteMaterial({map:tx.soft, transparent:true, depthWrite:false, fog:true}); p = {spr:new T.Sprite(mat)}; scene.add(p.spr); pool.push(p); }
+      const m = p.spr.material;
+      m.map = o.smoke ? tx.smoke : tx.soft; m.blending = o.add ? T.AdditiveBlending : T.NormalBlending; m.toneMapped = !(o.add || o.kind==="fire"); m.needsUpdate = true;
+      m.rotation = rand(0,6.28);
+      p.alive = true; p.age = 0; p.life = o.life; p.s0 = o.s0; p.s1 = o.s1; p.a0 = o.a0==null ? 1 : o.a0;
+      p.vel = o.vel.clone(); p.g = o.g||0; p.drag = o.drag==null ? 1 : o.drag; p.kind = o.kind || "";
+      p.c0 = new T.Color(o.c0 || 0xffffff); p.c1 = new T.Color(o.c1 || o.c0 || 0xffffff);
+      p.spr.position.copy(o.pos); p.spr.visible = true; p.spr.scale.setScalar(o.s0); m.opacity = p.a0; m.color.copy(p.c0);
+      return p;
+    }
+    const tmpC = new T.Color();
+    function updParts(dt){
+      for(const p of pool){ if(!p.alive) continue;
+        p.age += dt; const f = p.age/p.life; if(f>=1){ p.alive = false; p.spr.visible = false; continue; }
+        p.vel.y += p.g*dt; p.vel.multiplyScalar(Math.pow(p.drag, dt*60)); p.spr.position.addScaledVector(p.vel, dt);
+        if(p.kind==="splash" && p.spr.position.y<0){ p.alive = false; p.spr.visible = false; continue; }
+        p.spr.scale.setScalar(p.s0 + (p.s1-p.s0)*(1-Math.pow(1-f,2)));
+        const m = p.spr.material; m.opacity = p.a0 * (f<.08 ? f/.08 : 1) * Math.pow(1-f, p.kind==="smoke" ? 1.2 : 1.6);
+        tmpC.copy(p.c0).lerp(p.c1, Math.min(1,f*1.4)); m.color.copy(tmpC);
+      }
+    }
+    function killParts(){ for(const p of pool){ p.alive = false; p.spr.visible = false; } }
+
+    // schije
+    const debris = [];
+    for(let i=0;i<26;i++){ const d = new T.Mesh(new T.BoxGeometry(rand(.4,1.4),rand(.2,.6),rand(.4,1.6)), M.dark); d.visible = false; scene.add(d); debris.push({m:d, v:new T.Vector3(), w:new T.Vector3(), alive:false}); }
+    // unda de șoc pe apă
+    const ringMat = new T.MeshBasicMaterial({color:0xfff1dc, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide});
+    const rings = [0,1,2].map(() => { const r = new T.Mesh(new T.RingGeometry(.88,1,96), ringMat.clone()); r.rotation.x = -Math.PI/2; r.visible = false; scene.add(r); return r; });
+
+    // rachetă
+    const missile = new T.Group();
+    const mBody = new T.MeshStandardMaterial({color:0xb9c0c5, roughness:.4, metalness:.6});
+    { const body = new T.Mesh(new T.CylinderGeometry(.27,.27,5.2,16), mBody); body.rotation.x = Math.PI/2; missile.add(body);
+      const nose = new T.Mesh(new T.ConeGeometry(.27,1.3,16), mBody); nose.rotation.x = Math.PI/2; nose.position.z = 3.25; missile.add(nose);
+      const band = new T.Mesh(new T.CylinderGeometry(.28,.28,.3,16), M.red); band.rotation.x = Math.PI/2; band.position.z = 1.6; missile.add(band);
+      for(let k=0;k<4;k++){ const fin = new T.Mesh(new T.BoxGeometry(.05,.9,.9), M.dark); fin.position.z = -2.2; fin.rotation.z = k*Math.PI/2; fin.position.x = Math.sin(k*Math.PI/2)*.5; fin.position.y = Math.cos(k*Math.PI/2)*.5; missile.add(fin); }
+      for(let k=0;k<4;k++){ const w = new T.Mesh(new T.BoxGeometry(.04,.55,1.1), M.dark); w.position.z = .6; w.rotation.z = k*Math.PI/2 + Math.PI/4; w.position.x = Math.sin(k*Math.PI/2+Math.PI/4)*.42; w.position.y = Math.cos(k*Math.PI/2+Math.PI/4)*.42; missile.add(w); }
+      const glow = new T.Sprite(new T.SpriteMaterial({map:tx.soft, color:0xffc070, blending:T.AdditiveBlending, transparent:true, depthWrite:false})); glow.material.opacity = .75; glow.scale.set(2.6,2.6,1); glow.position.z = -3; missile.add(glow); missile.userData.glow = glow;
+      const ml = new T.PointLight(0xffa050, 3, 30, 2); ml.position.z = -3; missile.add(ml);
+    }
+    missile.visible = false; scene.add(missile);
+
+    const ships = {};
+    G = {T, renderer, scene, camera, ocean, oceanU, sun, flash, fireL, M, tx, spawn, updParts, killParts, debris, rings, missile, ships, fireballs};
+    resize();
+  }
+  function resize(){
+    if(!G) return; const c = $("kc3"), r = c.getBoundingClientRect(); if(!r.width) return;
+    G.renderer.setSize(r.width, r.height, false); G.camera.aspect = r.width/r.height; G.camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  /* ---------- modele de nave ---------- */
+  const DIM = { 0:{L:190,B:27,F:9,D:9}, 1:{L:142,B:16,F:8,D:6}, 2:{L:118,B:13.5,F:7,D:5}, 3:{L:76,B:8.4,F:1.8,D:6}, 4:{L:42,B:7,F:3.2,D:2} };
+  function buildShip(type){
+    const {T, M, tx} = G, g = new T.Group(), dm = DIM[type];
+    const {L, B, F, D} = dm;
+    const add = (geo, mat, x, y, z, rx, ry, rz) => { const m = new T.Mesh(geo, mat); m.position.set(x||0,y||0,z||0); if(rx) m.rotation.x = rx; if(ry) m.rotation.y = ry; if(rz) m.rotation.z = rz; g.add(m); return m; };
+    const box = (w,h,d,mat,x,y,z) => add(new T.BoxGeometry(w,h,d), mat, x, y+h/2, z);
+    const cyl = (rt,rb,h,mat,x,y,z,seg) => add(new T.CylinderGeometry(rt,rb,h,seg||18), mat, x, y+h/2, z);
+    // prismă cu profil lateral (x,y) extrudată pe lățime -> forme „stealth” înclinate
+    const prism = (pts, w, mat, x, y, z) => { const s = new T.Shape(); pts.forEach(([px,py],i) => i ? s.lineTo(px,py) : s.moveTo(px,py)); s.closePath();
+      const geo = new T.ExtrudeGeometry(s, {depth:w, bevelEnabled:true, bevelThickness:.12, bevelSize:.12, bevelSegments:1}); geo.translate(0,0,-w/2); return add(geo, mat, x, y, z); };
+    const hullShape = (L,B) => { const s = new T.Shape(), hb = B/2;
+      s.moveTo(-L/2, -hb*.82); s.quadraticCurveTo(-L/2, -hb, -L/2 + hb*.5, -hb); s.lineTo(L*.16, -hb);
+      s.bezierCurveTo(L*.34, -hb, L*.46, -hb*.42, L/2, 0); s.bezierCurveTo(L*.46, hb*.42, L*.34, hb, L*.16, hb);
+      s.lineTo(-L/2 + hb*.5, hb); s.quadraticCurveTo(-L/2, hb, -L/2, hb*.82); s.closePath(); return s; };
+    const numberPlates = (txt, x, y) => { const tex = texNumber(txt); const mat = new T.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, fog:true});
+      [1,-1].forEach(sd => { const pl = add(new T.PlaneGeometry(B*.55, B*.2), mat, x, y, sd*(B/2*0.86+0.3)); pl.rotation.y = sd>0 ? 0 : Math.PI; }); };
+
+    if(type===3){ // submarin: corp hidrodinamic (Lathe)
+      const R = B/2, pts = [];
+      for(let i=0;i<=40;i++){ const u = i/40, y = -L/2 + u*L; let r;
+        if(u<0.12) r = R*Math.sqrt(1 - Math.pow((0.12-u)/0.12,2)); else if(u<0.62) r = R; else r = R*(1 - Math.pow((u-0.62)/0.38,1.6)*0.9);
+        pts.push(new T.Vector2(Math.max(0.05,r), y)); }
+      const geo = new T.LatheGeometry(pts, 40); geo.rotateZ(Math.PI/2); // axa pe X, prova la -X -> întoarcem
+      add(geo, M.sub, 0, F - R, 0);
+      const sg = new T.ExtrudeGeometry((() => { const s = new T.Shape(); s.moveTo(-5,-.9); s.lineTo(3,-.9); s.quadraticCurveTo(6,0,3,.9); s.lineTo(-5,.9); s.closePath(); return s; })(), {depth:6.2, bevelEnabled:true, bevelThickness:.3, bevelSize:.3, bevelSegments:2});
+      sg.rotateX(-Math.PI/2); add(sg, M.sub, L*.18, F - .4, 0);
+      box(.25,.25,6.5, M.sub, L*.2, F+3.6, 0);                 // cârme pe turelă
+      box(.3,6,.3, M.sub, -L*.46, F-R-1, 0); box(.3,.3,5.5, M.sub, -L*.46, F-R+.6, 0); // cârme pupa
+      cyl(.12,.12,3.5, M.dark, L*.16, F+5.8, .4); cyl(.1,.1,2.4, M.dark, L*.2, F+5.8, -.3);
+      box(L*.3, .1, 1.2, M.black, -L*.05, F+.02, 0);
+    } else {
+      // corp cu punte, bordaj și linia de plutire
+      const geo = new T.ExtrudeGeometry(hullShape(L,B), {depth:F+D, bevelEnabled:true, bevelThickness:.35, bevelSize:.35, bevelSegments:2, curveSegments:28});
+      geo.rotateX(-Math.PI/2); geo.translate(0,-D,0);
+      add(geo, [M.deck, M.hull]);
+      const bg = new T.ExtrudeGeometry(hullShape(L*1.004,B*1.02), {depth:D+0.7, bevelEnabled:false, curveSegments:28}); bg.rotateX(-Math.PI/2); bg.translate(0,-D-0.05,0);
+      add(bg, M.boot);
+      // marginea punții
+      const edge = new T.Mesh(new T.ExtrudeGeometry(hullShape(L*1.003,B*1.01), {depth:.25, bevelEnabled:false, curveSegments:28}), M.sup2); edge.geometry.rotateX(-Math.PI/2); edge.position.y = F-.1; g.add(edge);
+      const deckY = F + .35;
+      const turret = (x, big, dir=1) => { prism([[-2.2*big,0],[2.4*big,0],[1.6*big,1.7*big],[-1.9*big,1.9*big]], 3.6*big, M.sup, x, deckY, 0);
+        const br = cyl(.22*big,.3*big,7*big, M.dark, 0,0,0, 12); br.rotation.z = -dir*Math.PI/2 + dir*.06; br.position.set(x + dir*4.6*big, deckY + 1.05*big, 0); };
+      const mast = (x, y, h) => { cyl(.35,.65,h, M.sup2, x, y, 0, 10);
+        box(.3,.3,B*.55, M.dark, x, y+h*.62, 0); box(.25,.25,B*.38, M.dark, x, y+h*.82, 0);
+        add(new T.SphereGeometry(1.05,18,12), M.white, x, y+h+.7, 0); add(new T.SphereGeometry(.18,8,6), M.red, x, y+h+1.9, 0);
+        box(2.6,.25,.6, M.dark, x+.4, y+h*.45, 0).rotation.y = .3; };
+      const spy = (x, y, z, ry) => { const m = add(new T.CylinderGeometry(1.9,1.9,.3,8), M.sup2, x, y, z); m.rotation.set(Math.PI/2, 0, 0); m.rotation.y = ry; m.rotation.z = .25; return m; };
+      const funnel = (x, w, h) => { prism([[-w*.55,0],[w*.55,0],[w*.36,7+h],[-w*.66,7+h]], B*.34, M.sup2, x, deckY, 0); box(w*.95, .5, B*.28, M.black, x - w*.12, deckY + 7 + h, 0); };
+      const boat = (x, z) => { const b = add(new T.CapsuleGeometry ? new T.CapsuleGeometry(.75,3.8,4,10) : new T.CylinderGeometry(.75,.75,5,10), M.white, x, deckY + 4.2, z); b.rotation.z = Math.PI/2; box(.15,1.6,.15, M.dark, x-1.6, deckY+3, z); box(.15,1.6,.15, M.dark, x+1.6, deckY+3, z); };
+      const ciws = (x, y) => { cyl(.8,.9,1.2, M.white, x, y, 0); add(new T.SphereGeometry(.85,14,10,0,6.28,0,1.6), M.white, x, y+1.8, 0); cyl(.12,.12,2, M.dark, x+1, y+1.1, 0).rotation.z = Math.PI/2; };
+      const vls = (x, l) => { const m = box(l, .35, B*.5, M.vls, x, deckY, 0); m.material = M.vls; };
+      const windows = (x, y, w, h, ry) => { const m = add(new T.BoxGeometry(.15, h, w), M.glass, x, y, 0); m.rotation.z = ry||0; };
+
+      if(type===0){ // portavion
+        const fd = box(L*1.04, 1.4, B*1.45, M.deck, L*.01, F, B*.12);
+        const ft = texFlight("72"); ft.anisotropy = 8;
+        const top = add(new T.PlaneGeometry(L*1.04, B*1.45), new T.MeshStandardMaterial({map:ft, roughness:.9, metalness:.1}), L*.01, F+1.42, B*.12); top.rotation.x = -Math.PI/2;
+        const isl = prism([[-8,0],[9,0],[8,13],[-7,13]], 6, M.sup, L*.12, F+1.4, -B*.55);
+        windows(L*.12+8.6, F+11.5, 5, 1.2, -.06); spy(L*.12+8, F+9, -B*.55+3.2, .2);
+        cyl(.4,.8,12, M.sup2, L*.12, F+14.4, -B*.55); add(new T.SphereGeometry(1.2,16,10), M.white, L*.12, F+27, -B*.55);
+        box(4,.3,.8, M.dark, L*.12, F+22, -B*.55); box(3,.6,.5, M.dark, L*.12-4, F+15, -B*.55);
+        const jet = (x, z, ry) => { const j = new T.Group();
+          const fus = new T.Mesh(new T.CylinderGeometry(.45,.7,13,10), M.jet); fus.rotation.z = Math.PI/2; j.add(fus);
+          const ws = new T.Shape(); ws.moveTo(2,0); ws.lineTo(-3,5.2); ws.lineTo(-4.5,5.2); ws.lineTo(-3.5,0); ws.lineTo(-4.5,-5.2); ws.lineTo(-3,-5.2); ws.closePath();
+          const wg = new T.ExtrudeGeometry(ws,{depth:.18, bevelEnabled:false}); wg.rotateX(-Math.PI/2); const w = new T.Mesh(wg, M.jet); j.add(w);
+          const tl = new T.Mesh(new T.BoxGeometry(2.4,2.4,.12), M.jet); tl.position.set(-5.6,1.3,0); j.add(tl);
+          const cp = new T.Mesh(new T.SphereGeometry(.5,10,8), M.glass); cp.scale.set(2.2,.8,.8); cp.position.set(3.3,.45,0); j.add(cp);
+          j.position.set(x, F+2.1, z); j.rotation.y = ry; g.add(j); };
+        [[-70,-6,.5],[-58,-6,.5],[-46,-6,.5],[-82,8,.4],[-70,9,.4],[-30,14,-.2],[55,15,2.6],[68,15,2.6],[20,-4,0]].forEach(([x,z,r]) => jet(x, z, r));
+        numberPlates("72", L*.38, F-2.4);
+      } else if(type===4){ // vedetă
+        prism([[-L*.18,0],[L*.16,0],[L*.1,3.4],[-L*.16,3.6]], B*.72, M.white, 0, deckY, 0);
+        windows(L*.13, deckY+2.5, B*.6, 1.2, -.55);
+        mast(-L*.04, deckY+3.4, 5);
+        cyl(.7,.9,1,M.sup, L*.3, deckY, 0); cyl(.12,.12,2.6, M.dark, L*.3+1.3, deckY+.8, 0).rotation.z = Math.PI/2;
+        boat(-L*.36, 0);
+        numberPlates("P 158", L*.28, F-1.3);
+      } else { // crucișător (1) / distrugător (2)
+        const big = type===1;
+        turret(L*.36, big ? 1.15 : 1);
+        if(big) turret(L*.27, 1.1);
+        vls(big ? L*.2 : L*.26, big ? 9 : 7);
+        const sx0 = big ? L*.02 : L*.03, sl = big ? L*.17 : L*.16;
+        prism([[sx0 - sl*.45, 0],[sx0 + sl*.55, 0],[sx0 + sl*.42, 8],[sx0 - sl*.4, 8.4]], B*.82, M.sup, 0, deckY, 0);
+        prism([[sx0 - sl*.05, 0],[sx0 + sl*.42, 0],[sx0 + sl*.3, 4.4],[sx0 - sl*.02, 4.6]], B*.66, M.sup, 0, deckY + 8, 0);
+        windows(sx0 + sl*.37, deckY + 10.7, B*.55, 1.25, -.28);
+        spy(sx0 + sl*.3, deckY + 6, B*.41, .55); spy(sx0 + sl*.3, deckY + 6, -B*.41, -.55);
+        mast(sx0 + sl*.12, deckY + 12.6, big ? 16 : 13);
+        funnel(big ? -L*.06 : -L*.07, big ? 7 : 6, big ? 6 : 5); if(big) funnel(-L*.17, 6.5, 5.5);
+        boat(-L*.08, B*.42); boat(-L*.08, -B*.42);
+        prism([[-L*.36,0],[-L*.13,0],[-L*.14,6.4],[-L*.34,6.6]], B*.86, M.sup, 0, deckY, 0);
+        ciws(-L*.24, deckY + 6.6); ciws(sx0 + sl*.25, deckY + 13.1);
+        if(big) turret(-L*.4, 1.05, -1);
+        else { const pad = add(new T.PlaneGeometry(B*.85, B*.85), new T.MeshBasicMaterial({map:tx.pad, transparent:true, depthWrite:false}), -L*.43, deckY + .03, 0); pad.rotation.x = -Math.PI/2; }
+        vls(-L*.12 - (big?2:0), big ? 8 : 0.01);
+        numberPlates(big ? "C 62" : "D 154", L*.33, F - 2.2);
+      }
+    }
+    g.userData.dim = dm;
+    return g;
+  }
+  function getShip(type){ if(!G.ships[type]){ G.ships[type] = buildShip(type); G.scene.add(G.ships[type]); } return G.ships[type]; }
+
+  /* ---------- efecte ---------- */
+  function explode(pos, big){
+    const {T, spawn} = G, sk = st ? st.sk : 1, k = (big ? 1.5 : 1)*sk;
+    G.flash.position.copy(pos); G.flash.intensity = big ? 30 : 18;
+    for(let i=0;i<(big?26:16);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-2,2),rand(-1,2),rand(-2,2))), vel:new T.Vector3(rand(-16,16),rand(5,24),rand(-16,16)).multiplyScalar(k), drag:.95, g:-2, life:rand(.7,1.4), s0:rand(14,22)*k, s1:rand(34,58)*k, a0:.95, c0:0xff8a2a, c1:0x4a1004, kind:"fire"});
+    for(let i=0;i<(big?10:6);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-2,2),rand(0,3),rand(-2,2))), vel:new T.Vector3(rand(-8,8),rand(4,14),rand(-8,8)).multiplyScalar(k), drag:.93, life:rand(.35,.7), s0:rand(6,10)*k, s1:rand(14,22)*k, add:true, a0:.7, c0:0xffe2a0, c1:0xff5a10, kind:"fire"});
+    for(let i=0;i<(big?70:40);i++){ const v = new T.Vector3(rand(-1,1),rand(.1,1.2),rand(-1,1)).normalize().multiplyScalar(rand(25,70)*k); spawn({pos:pos.clone(), vel:v, g:-35, drag:.99, life:rand(.5,1.3), s0:1.8, s1:.5, add:true, c0:0xffe9a8, c1:0xff6a00, kind:"spark"}); }
+    for(let i=0;i<(big?30:18);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-3,3),rand(0,4),rand(-3,3))), vel:new T.Vector3(rand(-5,5),rand(4,11),rand(-5,5)), drag:.985, g:1.2, life:rand(2.6,4.4), s0:rand(9,14)*k, s1:rand(34,60)*k, smoke:true, a0:.75, c0:0x3a3634, c1:0x5a5653, kind:"smoke"});
+    for(let i=0;i<(big?36:20);i++) spawn({pos:new T.Vector3(pos.x+rand(-4,4),0.5,pos.z+rand(0,5)), vel:new T.Vector3(rand(-5,5),rand(14,34)*k,rand(-3,6)), g:-26, drag:.995, life:rand(1.2,2.0), s0:rand(1.5,3), s1:rand(4,8), smoke:true, a0:.85, c0:0xf4f8fb, c1:0xdfe8ee, kind:"splash"});
+    let n = 0; for(const d of G.debris){ if(n>=(big?16:9)) break; if(d.alive) continue; n++; d.alive = true; d.m.visible = true; d.m.position.copy(pos); d.v.set(rand(-25,25),rand(12,40),rand(-20,25)); d.w.set(rand(-9,9),rand(-9,9),rand(-9,9)); }
+    for(const r of G.rings){ if(r.visible) continue; r.visible = true; r.position.set(pos.x,.35,pos.z); r.userData.t = 0; r.userData.max = big ? 90 : 60; break; }
+    let nf = 0; for(const f of G.fireballs){ if(f.visible) continue; if(nf>=5) break;
+      f.visible = true; f.position.copy(pos).add(new T.Vector3(rand(-6,6)*k, rand(-1,5)*k, rand(-3,5)*k)); f.userData.t = -nf*.05; f.userData.max = rand(7,13)*k; f.userData.vy = rand(4,12); nf++; }
+  }
+  function updFx(dt){
+    for(const d of G.debris){ if(!d.alive) continue; d.v.y -= 30*dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x*dt; d.m.rotation.y += d.w.y*dt;
+      if(d.m.position.y < 0){ d.alive = false; d.m.visible = false; G.spawn({pos:d.m.position.clone().setY(.3), vel:new G.T.Vector3(0,9,0), g:-22, life:.8, s0:1, s1:4, smoke:true, a0:.8, c0:0xffffff, kind:"splash"}); } }
+    for(const r of G.rings){ if(!r.visible) continue; r.userData.t += dt; const f = r.userData.t/1.3; if(f>=1){ r.visible = false; continue; } const s = 2 + f*r.userData.max; r.scale.set(s,s,s); r.material.opacity = (1-f)*.7; }
+    G.flash.intensity *= Math.pow(.02, dt);
+    for(const f of G.fireballs){ if(!f.visible) continue; f.userData.t += dt; const q = Math.max(0, f.userData.t/.6); if(q>=1){ f.visible = false; continue; }
+      const sc = Math.max(.01, f.userData.max*(1 - Math.pow(1-q, 3))); f.scale.set(sc, sc*.85, sc); f.position.y += dt*f.userData.vy;
+      f.material.opacity = q<.15 ? .95 : .95*(1-(q-.15)/.85); f.material.color.setRGB(1, .3 - q*.22, .05 - q*.04); }
+  }
+
+  /* ---------- HUD dronă (2D peste 3D) ---------- */
+  function hud(t, mpos, hitW){
+    const cv = $("kcCanvas"), c = cv.getContext("2d"), r = cv.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio||1);
+    if(cv.width !== Math.round(r.width*dpr)){ cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr); }
+    c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,r.width,r.height);
+    const proj = (v) => { const p = v.clone().project(G.camera); return [(p.x+1)/2*r.width, (1-p.y)/2*r.height, p.z<1]; };
+    const br = (x,y,s,col,label) => { c.strokeStyle = col; c.lineWidth = 2; const k = s*.35;
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dy]) => { c.beginPath(); c.moveTo(x+dx*s, y+dy*(s-k)); c.lineTo(x+dx*s, y+dy*s); c.lineTo(x+dx*(s-k), y+dy*s); c.stroke(); });
+      if(label){ c.fillStyle = col; c.font = "600 11px Rajdhani, monospace"; c.fillText(label, x-s, y-s-6); } };
+    c.font = "600 11px Rajdhani, monospace";
+    if(t < TI){
+      const [mx,my,vis] = proj(mpos);
+      if(vis) br(mx, my, 20, t<1.2 ? "rgba(120,255,220,.9)" : "rgba(255,190,90,.95)", t<1.2 ? "URMĂRIRE ȚINTĂ" : "TERMINAL");
+      const dist = mpos.distanceTo(hitW);
+      c.fillStyle = "rgba(170,255,235,.85)";
+      c.fillText("DIST " + (dist/1000).toFixed(2) + " km   VIT 1150 km/h   ALT " + Math.max(0, mpos.y).toFixed(0) + " m", 12, 18);
+      if(t > 1.2){ const [sx,sy,sv] = proj(hitW); if(sv) br(sx, sy, 26, "rgba(255,90,70,.9)", "ȚINTĂ"); }
+    }
+    c.strokeStyle = "rgba(170,255,235,.25)"; c.lineWidth = 1; const W = r.width, H = r.height;
+    c.beginPath(); c.moveTo(W/2-14,H/2); c.lineTo(W/2-5,H/2); c.moveTo(W/2+5,H/2); c.lineTo(W/2+14,H/2); c.moveTo(W/2,H/2-14); c.lineTo(W/2,H/2-5); c.moveTo(W/2,H/2+5); c.lineTo(W/2,H/2+14); c.stroke();
+    c.strokeRect(10.5, 26.5, W-21, H-37);
+    if(st && st.flashT>0){ c.fillStyle = `rgba(255,248,230,${st.flashT})`; c.fillRect(0,0,W,H); }
+  }
+
+  /* ---------- buclă ---------- */
+  function frame(now, noRender){
+    if(!st) return;
+    const {T, camera, renderer, scene, missile} = G;
+    const t = (now - st.t0)/1000, dt = Math.min(.05, (now - st.last)/1000); st.last = now;
+    G.oceanU.uTime.value = now/1000;
+    const ship = st.ship, dm = ship.userData.dim, sunk = st.sunk, impT = t - TI;
+    // nava se leagănă
+    let sinkY = 0, pitch = 0, roll = 0;
+    if(sunk && impT > 1.0){ const q = Math.min(1,(impT-1.0)/2.6); sinkY = -(dm.F + dm.D + 16)*q*q; pitch = .3*q*q; roll = .16*q; }
+    ship.position.set(0, Math.sin(now/1100)*.35 + sinkY, 0);
+    ship.rotation.set(Math.sin(now/1500)*.02 + roll, 0, Math.sin(now/1300)*.012 + pitch);
+    ship.updateMatrixWorld();
+    const hitW = st.hitL.clone().applyMatrix4(ship.matrixWorld);
+    // racheta
+    const d = st.dir, v = st.v, mt = Math.min(t, TI);
+    const mpos = st.hit0.clone().addScaledVector(d, -v*(TI - mt));
+    const alt = 7 + (st.hit0.y - 7)*sm(TI - .45, TI, mt) + Math.sin(t*7)*.25;
+    mpos.y = alt;
+    if(t < TI){
+      missile.visible = true; missile.position.copy(mpos);
+      missile.lookAt(mpos.clone().add(d).add(new T.Vector3(0, (st.hit0.y-7)*sm(TI-.45,TI,mt)*0.002, 0)));
+      missile.userData.glow.scale.setScalar(2.2 + Math.random()*1.1);
+      const tail = mpos.clone().addScaledVector(d, -3.4);
+      G.spawn({pos:tail.clone(), vel:new T.Vector3(rand(-.6,.6),rand(.2,1.2),rand(-.6,.6)), drag:.97, g:.4, life:rand(1.8,2.6), s0:1.1, s1:rand(5,8), smoke:true, a0:.55, c0:0xe9e3dc, c1:0xb9b4ae, kind:"smoke"});
+      G.spawn({pos:tail.clone(), vel:d.clone().multiplyScalar(-20), life:.12, s0:2.2, s1:.8, add:true, c0:0xffe7b0, c1:0xff7a20});
+    } else missile.visible = false;
+    // camera: urmărește racheta, apoi se depărtează și se oprește; după impact face zoom
+    const side = new T.Vector3().crossVectors(d, new T.Vector3(0,1,0)).normalize();
+    const chase = (tt) => { const mp = st.hit0.clone().addScaledVector(d, -v*(TI - Math.min(tt,TI))); mp.y = 7; return mp.addScaledVector(d, -14).addScaledVector(side, -4.5).add(new T.Vector3(0, 1.6, 0)); };
+    const tb = 1.05, s = sm(tb, tb + .7, t);
+    const F = chase(tb + .15).add(new T.Vector3(0, 22, 0)).addScaledVector(d, -25).addScaledVector(side, -18);
+    const camPos = chase(t).lerp(F, s);
+    const lookChase = mpos.clone().addScaledVector(d, 5).add(new T.Vector3(0,.3,0));
+    const look = lookChase.lerp(hitW.clone().add(new T.Vector3(0, sunk ? 2 : 4, 0)), sm(tb, tb + .55, t));
+    const zx = Math.max(0, Math.min(16, (118 - dm.L)/118*26));   // navele mici: zoom mai mare
+    let fov = 52 - (20 + zx)*sm(tb+.25, TI+.1, t) - (impT > 0 ? (sunk ? 0 : 7)*sm(0, 1.4, impT) : 0);
+    const shakeA = (t < TI ? .18 : 0) + (impT > 0 ? Math.max(0, (sunk ? 1.6 : 1.1)*Math.exp(-impT*2.4)) : 0) + (sunk && impT > .6 && impT < 1.2 ? .8 : 0);
+    camera.position.copy(camPos).add(new T.Vector3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(shakeA));
+    camera.lookAt(look); if(Math.abs(camera.fov - fov) > .01){ camera.fov = fov; camera.updateProjectionMatrix(); }
+    G.ocean.position.set(Math.round(camera.position.x/40)*40, 0, Math.round(camera.position.z/40)*40);
+    // impacturi
+    st.events.forEach(ev => { if(!ev.done && impT >= ev.t){ ev.done = true;
+      const p = ev.t===0 ? hitW.clone() : new T.Vector3(dm.L*ev.x, dm.F*ev.y, dm.B*.4).applyMatrix4(ship.matrixWorld);
+      explode(p, ev.big); st.flashT = ev.big ? .9 : .65; if(ev.t===0){ st.title(); st.onImpact && st.onImpact(); } } });
+    st.flashT = Math.max(0, (st.flashT||0) - dt*4.5);
+    // foc și fum continuu pe navă
+    if(impT > 0 && !(sunk && impT > 3.0)){
+      const fp = hitW.clone().add(new T.Vector3(rand(-1.5,1.5), .5, rand(-1,1)));
+      G.spawn({pos:fp, vel:new T.Vector3(rand(-1,1),rand(5,9),rand(-1,1)), drag:.96, life:rand(.35,.7), s0:rand(3,5.5), s1:rand(1.2,2.4), a0:.9, c0:0xffb347, c1:0xa3240a, kind:"fire"});
+      if(Math.random()<.55) G.spawn({pos:fp.clone().add(new T.Vector3(0,3,0)), vel:new T.Vector3(rand(1.5,3.5),rand(5,8),rand(-1,1)), drag:.985, g:.6, life:rand(3,4.5), s0:rand(4,6), s1:rand(18,30), smoke:true, a0:.62, c0:0x2c2a29, c1:0x55524f, kind:"smoke"});
+      G.fireL.position.copy(hitW).add(new T.Vector3(0,3,2)); G.fireL.intensity = 4 + Math.random()*3;
+    } else G.fireL.intensity = 0;
+    if(sunk && impT > 1.2 && Math.random()<.6) G.spawn({pos:new T.Vector3(rand(-dm.L*.4,dm.L*.4), .4, rand(-dm.B*.6, dm.B*.6)), vel:new T.Vector3(0,rand(.5,2),0), life:rand(.8,1.6), s0:rand(1,2), s1:rand(3,6), smoke:true, a0:.7, c0:0xffffff, kind:"smoke"});
+    G.updParts(dt); updFx(dt);
+    if(noRender) return;
+    renderer.render(scene, camera);
+    hud(t, mpos, hitW);
+    const tc = $("kcTc"); if(tc){ const ms = Math.max(0,t)*1000|0; tc.textContent = "00:0" + (ms/1000|0) + ":" + String((ms%1000)/10|0).padStart(2,"0"); }
+    if(st.manual) return;
+    if(t < st.dur) raf = requestAnimationFrame(frame); else close();
+  }
+  function close(){
+    const cb = st && st.onImpact && !st.events[0].done ? st.onImpact : null;
+    cancelAnimationFrame(raf); raf = 0;
+    if(st){ st.ship.visible = false; }
+    st = null; if(G){ G.killParts(); G.debris.forEach(d => { d.alive = false; d.m.visible = false; }); G.rings.forEach(r => r.visible = false); G.fireballs.forEach(f => f.visible = false); G.fireL.intensity = 0; G.missile.visible = false; }
+    if(cb) cb();
+    $("kc3").classList.add("hidden");
+    const el = $("kc"); el.classList.add("out"); setTimeout(() => { el.classList.add("hidden"); el.classList.remove("out"); }, 350);
+    KC.flushLater();
+  }
+
+  return {
+    get busy(){ return !!st; },
+    // doar pentru verificare: oprește bucla și simulează până la timpul dat (s), apoi randează un cadru
+    _dbg(){ if(!G) return null; const al = G.T ? 0 : 0; let n = 0, kinds = {}, sample = null; for(const q of []); return {cam:G.camera.position.toArray().map(v=>+v.toFixed(1)), parts:(()=>{ let c={}; let ex=null; (window.__kc3pool||[]).forEach(p=>{ if(p.alive){ c[p.kind||"x"]=(c[p.kind||"x"]||0)+1; if(p.kind==="fire"&&!ex) ex={pos:p.spr.position.toArray().map(v=>+v.toFixed(1)),sc:+p.spr.scale.x.toFixed(1),op:+p.spr.material.opacity.toFixed(2),col:p.spr.material.color.getHexString(),vis:p.spr.visible}; } }); return {c,ex}; })()}; },
+    _seek(tt){ if(!st) return; st.manual = true; cancelAnimationFrame(raf); let cur = (st.last - st.t0)/1000;
+      while(cur < tt - 1e-6){ cur = Math.min(tt, cur + 1/30); frame(st.t0 + cur*1000, cur < tt - 1e-6); } },
+    preload(){ if(okGL && !failed) load().then(() => { try{ if(!G) init(); [2].forEach(getShip); }catch(e){ failed = true; } }).catch(() => {}); },
+    usable(){ return okGL && !failed && !!window.THREE; },
+    skip(){ if(st) close(); },
+    play({type=-1, sunk=false, title="", sub="", onImpact=null}){
+      try{
+        if(!G) init();
+        const T = THREE, ty = type<0 ? 2 : type;
+        Object.values(G.ships).forEach(s => s.visible = false);
+        const ship = getShip(ty); ship.visible = true;
+        const dm = ship.userData.dim;
+        const el = $("kc"); el.classList.remove("hidden","out"); $("kc3").classList.remove("hidden");
+        resize();
+        $("kcTitle").textContent = "RACHETĂ LANSATĂ"; $("kcSub").textContent = sub;
+        const hx = rand(-.28,.3);
+        const hitL = new T.Vector3(dm.L*hx, ty===3 ? dm.F*.4 : dm.F*.72, dm.B/2*.95);
+        const dir = new T.Vector3(.45, 0, -.89).normalize();
+        ship.position.set(0,0,0); ship.rotation.set(0,0,0); ship.updateMatrixWorld();
+        const hit0 = hitL.clone().applyMatrix4(ship.matrixWorld);
+        const events = [{t:0, big:sunk}];
+        if(sunk) events.push({t:.65, x:hx-.18, y:.6, big:false}, {t:1.15, x:Math.min(.4,hx+.2), y:.5, big:true});
+        st = {t0:performance.now(), last:performance.now(), ship, sunk, dir, v:330, hit0, hitL, events, onImpact, flashT:0, sk:Math.max(.5, Math.min(1.35, dm.L/118)),
+              dur: TI + (sunk ? 3.3 : 1.6),
+              title: () => { $("kcTitle").textContent = title; $("kcTitle").style.animation = "none"; void $("kcTitle").offsetWidth; $("kcTitle").style.animation = ""; }};
+        SFX.play("chase");
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+        return true;
+      }catch(e){ failed = true; st = null; $("kc3").classList.add("hidden"); return false; }
+    }
   };
 })();
 
@@ -922,6 +1397,10 @@ function setLevel(l){
   const tags = document.querySelector(".hero-title .tags");
   if(tags) tags.innerHTML = `<span>${L.fleet.length} nave</span><span>Tablă ${L.n}×${L.n}</span><span>2 jucători</span>`;
   document.querySelectorAll("#levelPick .lvl").forEach(b => b.classList.toggle("on", +b.dataset.l===l));
+}
+function setRule(r, silent){
+  S.rule = r==="bonus" ? "bonus" : "classic";
+  document.querySelectorAll("#rulePick .rl").forEach(b => b.classList.toggle("on", b.dataset.r===S.rule));
 }
 function setDiff(d){
   if(!["usor","normal","greu"].includes(d)) d = "normal";
@@ -1232,6 +1711,13 @@ $("btnReady").onclick = () => {
 /* ---------- joc ---------- */
 const countShots = g => g.reduce((s,row) => s + row.filter(v => v!==0).length, 0);
 function myTurn(){
+  if(S.rule==="bonus"){
+    // turele se termină doar la ratare: comparăm numărul de ratări
+    let pend = false, myMiss = 0, opMiss = 0;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const o = S.outgoing[r][c]; if(o===9) pend = true; if(o===1) myMiss++; if(S.incoming[r][c]===1) opMiss++; }
+    if(pend) return false;
+    return S.role==="host" ? myMiss===opMiss : opMiss>myMiss;
+  }
   const mine = countShots(S.outgoing), theirs = countShots(S.incoming);
   return S.role==="host" ? mine===theirs : theirs>mine;
 }
@@ -1245,6 +1731,7 @@ function maybeStart(){
     S.prevMine = null;
     renderGame();
     buzz([40,40,40]); SFX.play("start"); SFX.ambient(S.theme); RADAR.start();
+    if(KC.on) KC3.preload();
     FX.pop(S.role==="host" ? "Începe lupta!" : "Începe lupta!", S.role==="host" ? "Tragi primul" : oppLabel()+" trage primul", "#ffb020");
   }
 }
@@ -1344,7 +1831,7 @@ function onRes(m){
       if(KC.on) KC.play({type:+m.sunk.type||0, sunk:true, title:"SCUFUNDAT!", sub:String(m.sunk.name||"") + " · " + coord(r,c), onImpact:() => SFX.play("sunk", S.theme)});
       else { SFX.play("sunk", S.theme); FX.pop(cap(T().sunk)+"!", String(m.sunk.name||""), "#ffd23f"); }
     } else if(m.hit){
-      msg += "lovit! 💥"; buzz(60);
+      msg += "lovit! 💥" + (S.rule==="bonus" ? " Mai tragi o dată!" : ""); buzz(60);
       FX.explode(x,y,false);
       if(KC.on) KC.play({type:-1, sunk:false, title:"LOVITURĂ DIRECTĂ", sub:"Țintă la " + coord(r,c), onImpact:() => SFX.play("hit")});
       else { SFX.play("hit"); FX.pop("Lovit!", coord(r,c), "#ffb020"); }
@@ -1439,7 +1926,7 @@ function send(m){ if(isConnected()){ try{ conn.send(m); }catch(e){} } }
 function sendHello(){
   const shots = [];
   if(S.outgoing) for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(S.outgoing[r][c]!==0) shots.push([r,c]);
-  send({t:"hello", v:1, role:S.role, name:S.myName, theme: S.role==="host" ? S.theme : undefined, level: S.role==="host" ? S.level : undefined,
+  send({t:"hello", v:1, role:S.role, name:S.myName, theme: S.role==="host" ? S.theme : undefined, level: S.role==="host" ? S.level : undefined, rule: S.role==="host" ? S.rule : undefined,
         gameId:S.gameId, ready:S.meReady, shots});
 }
 function setBanner(msg){
@@ -1535,6 +2022,7 @@ function onMsg(m){
       if(S.role==="guest"){
         if(m.theme && THEMES[m.theme]) setTheme(m.theme);
         if(m.level && LEVELS[m.level] && m.gameId!==S.gameId) setLevel(+m.level);
+        if(m.rule && m.gameId!==S.gameId) setRule(m.rule, true);
         if(m.gameId!==S.gameId || S.phase==="home"){
           S.gameId = m.gameId;
           $("btnJoin").disabled = false; $("btnJoin").textContent = "Intră";
@@ -1570,7 +2058,7 @@ function onMsg(m){
       break;
     case "shot":
       if(m.gameId!==S.gameId) return;
-      if(S.paused){ S.pauseQ.push(m); return; }
+      if(S.paused || KC.busy){ S.pauseQ.push(m); return; }
       onShot(+m.r, +m.c, false);
       break;
     case "res":
@@ -1648,6 +2136,7 @@ function makeBot(){
     for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(ok(r,c)){ all.push([r,c]); if((r+c)%2===0) par.push([r,c]); }
     const pool = par.length ? par : all; return pool[rnd(pool.length)];
   }
+  function fireSoon(ms){ later(() => { if(B.over) return; if(S.paused){ fireSoon(800); return; } const [rr,cc] = pickShot(); B.last = [rr,cc]; toHost({t:"shot", r:rr, c:cc, gameId:B.gameId}); }, ms); }
   const bot = {
     open:true, close(){ this.open = false; B.timers.forEach(clearTimeout); },
     send(m){
@@ -1665,11 +2154,13 @@ function makeBot(){
         res.lost = B.fleet.every(p => p.cells.every(([a,b]) => B.hits[a][b]));
         later(() => toHost(res), 250);
         if(res.lost){ B.over = true; return; }
-        later(() => { const [rr,cc] = pickShot(); B.last = [rr,cc]; toHost({t:"shot", r:rr, c:cc, gameId:B.gameId}); }, 2300 + rnd(900));
+        if(S.rule==="bonus" && res.hit) return;          // jucătorul mai trage
+        fireSoon(2300 + rnd(900) + (res.hit ? KC.duration(!!res.sunk) : 0));
       } else if(m.t==="res"){
         B.know[m.r][m.c] = m.hit ? 2 : 1;
         if(m.sunk){ m.sunk.cells.forEach(([a,b]) => B.know[a][b] = 3); const k = B.left.indexOf(m.sunk.cells.length); if(k>=0) B.left.splice(k,1); }
-        if(m.lost) B.over = true;
+        if(m.lost){ B.over = true; return; }
+        if(S.rule==="bonus" && m.hit) fireSoon(1700 + rnd(700));   // calculatorul mai trage
       }
     }
   };
@@ -1712,7 +2203,7 @@ function setPause(on, who, remote){
 }
 $("kc").addEventListener("click", () => KC.skip());
 $("btnCine").classList.toggle("offc", !KC.on);
-$("btnCine").onclick = () => { const o = KC.toggle(); $("btnCine").classList.toggle("offc", !o); toast(o ? "Animația cinematică e pornită" : "Animația cinematică e oprită"); };
+$("btnCine").onclick = () => { const o = KC.toggle(); if(o) KC3.preload(); $("btnCine").classList.toggle("offc", !o); toast(o ? "Animația cinematică e pornită" : "Animația cinematică e oprită"); };
 $("btnPause").onclick = () => setPause(!S.paused, "tine", false);
 $("btnResume").onclick = () => setPause(false, "", false);
 $("btnReset").onclick = async () => {
@@ -1776,9 +2267,10 @@ $("mute").onclick = () => { const m = SFX.toggle(); $("mute").textContent = m ? 
 document.addEventListener("pointerdown", () => SFX.unlock(), {capture:true});
 
 // niveluri
-document.querySelectorAll("#levelPick .lvl").forEach(b => b.onclick = () => { setLevel(+b.dataset.l); store("bn_level", String(S.level)); SFX.play("tick"); });
+document.querySelectorAll("#levelPick .lvl").forEach(b => b.onclick = () => { setLevel(+b.dataset.l); store("bn_level", String(S.level)); if(S.level===3){ setRule("bonus"); store("bn_rule","bonus"); } SFX.play("tick"); });
 document.querySelectorAll("#diffPick .df").forEach(b => b.onclick = () => { setDiff(b.dataset.d); store("bn_diff", S.diff); SFX.play("tick"); });
-setLevel(+(load("bn_level")||1)); setDiff(load("bn_diff")||"normal");
+setLevel(+(load("bn_level")||1)); setDiff(load("bn_diff")||"normal"); setRule(load("bn_rule") || (S.level===3 ? "bonus" : "classic"));
+document.querySelectorAll("#rulePick .rl").forEach(b => b.onclick = () => { setRule(b.dataset.r); store("bn_rule", S.rule); SFX.play("tick"); });
 
 // nave în scena de start
 try{
