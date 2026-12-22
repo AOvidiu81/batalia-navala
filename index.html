@@ -113,7 +113,9 @@
 
   /* ======== stil „radar tactic” ======== */
   :root{ --bg:#06141c; --panel:#0d2430; --panel2:#15384a; --txt:#e6f6f4; --muted:#8fb3b8; --accent:#ff9a3c; --teal:#45e6cf; --tealDim:rgba(69,230,207,.28); }
-  html,body{background:radial-gradient(ellipse at 50% -10%,#123447 0%,#06141c 60%) fixed;}
+  html{background:#06141c}
+  body{background:radial-gradient(ellipse at 50% 0%,#123447 0%,#06141c 640px) no-repeat,#06141c;min-height:100vh}
+  #app{padding-bottom:70px}
   h1,h2,.status,.hud b,.bigcode,.pc,button,#overTitle{font-family:"Rajdhani",system-ui,sans-serif;letter-spacing:.3px}
   h1{font-size:30px;text-shadow:0 0 18px rgba(69,230,207,.35)}
   .card{background:linear-gradient(180deg,rgba(21,56,74,.75),rgba(13,36,48,.85));border:1px solid rgba(69,230,207,.14)}
@@ -326,6 +328,43 @@
   .smk i:nth-child(3){display:none}
   body.ingame #mute{display:none}
   .ctrls #btnMute2{flex:0 0 46px}
+
+  /* ===== nave randate (Blender) ===== */
+  .shp .spr{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .shp .spr.sv{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}
+  .shp{filter:drop-shadow(2px 5px 4px rgba(0,8,14,.6))}
+  .shp.sel{filter:drop-shadow(0 0 5px var(--teal)) drop-shadow(0 0 2px #fff)}
+  .shp.dead{filter:drop-shadow(1px 2px 2px rgba(0,0,0,.6))}
+  .shp.wreck{filter:drop-shadow(0 0 6px rgba(255,70,40,.75));opacity:.95}
+  .hero-ship .shp{filter:drop-shadow(4px 10px 8px rgba(0,10,20,.55))}
+  .board.world .shp:not(.dead)::before{display:none}
+  /* ===== foc / fum animat (benzi de cadre, animate doar prin transform) ===== */
+  .fb{position:absolute;left:50%;bottom:18%;width:125%;aspect-ratio:1;overflow:hidden;pointer-events:none;transform:translateX(-50%);transform-origin:50% 100%;z-index:3}
+  .fb i{position:absolute;left:0;top:0;height:100%;width:1600%;background-size:100% 100%;animation:fbk 1s steps(16) infinite;will-change:transform}
+  @keyframes fbk{to{transform:translateX(-100%)}}
+  .fb-fire i{background-image:url(assets/fx/fire.webp);animation-duration:.9s}
+  .fb-smoke i{background-image:url(assets/fx/smoke.webp);animation-duration:2.6s}
+  .fb-smokel i{background-image:url(assets/fx/smoke_light.webp);animation-duration:2.3s}
+  .fb-smoke,.fb-smokel{width:190%;bottom:30%;opacity:.9}
+  .fb-fire{width:105%}
+  .fb-big{width:150%}
+  .fb-small{width:80%;bottom:28%}
+  .board.persp .fb{transform:translateX(-50%) rotateX(-38deg)}
+  .board.enemy .fb{opacity:.55}
+  .board.enemy .fb-smoke{width:150%}
+  .c:has(.fb){z-index:4}
+  /* ===== tablă premium: apă randată, ramă metalică, nituri ===== */
+  .board.world{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18)),url(assets/ocean.webp) 0 0/170px 170px repeat,#0b3343;
+    border:5px solid #26343d;border-radius:12px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 0 26px rgba(0,0,0,.45),0 0 0 1px #0a1217,0 0 0 4px #485a65,0 0 0 5px #10191e,0 16px 30px rgba(0,0,0,.5)}
+  .board.world::before{display:none!important}
+  .board.world::after,.board.enemy::after{content:"";position:absolute;inset:-3px;pointer-events:none;border-radius:12px;z-index:5;
+    background:radial-gradient(circle at 7px 7px,#c9d3d8 0 1.6px,#4f5e66 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#c9d3d8 0 1.6px,#4f5e66 2.2px,transparent 2.8px),
+      radial-gradient(circle at 7px calc(100% - 7px),#c9d3d8 0 1.6px,#4f5e66 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#c9d3d8 0 1.6px,#4f5e66 2.2px,transparent 2.8px)}
+  .board.world .c{box-shadow:inset 0 0 0 .5px rgba(200,240,255,.17);background-image:radial-gradient(circle,rgba(220,250,255,.35) 0 1px,transparent 1.4px)}
+  .board.world .lbl{font-weight:700;color:#e8f6f8;text-shadow:0 1px 2px #000}
+  .board.enemy{border:4px solid #1c2a31;box-shadow:inset 0 0 0 1px rgba(69,230,207,.25),inset 0 0 40px rgba(0,0,0,.55),0 0 0 1px #0a1217,0 0 0 4px #3c4c55,0 0 0 5px #0f181d,0 0 30px rgba(69,230,207,.12)}
+  .board .lbl{font-family:Rajdhani,sans-serif;font-weight:700}
 </style>
 </head>
 <body class="t-vapoare">
@@ -915,7 +954,9 @@ const KC = (() => {
 
 /* ---------- scenă 3D (WebGL / Three.js): dronă, rachetă, impact, scufundare ---------- */
 window.KC3 = (() => {
-  const URL3 = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js";
+  const URL3 = "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js";
+  const URLG = "https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js";
+  const MODEL = ["carrier","cruiser","destroyer","submarine","patrol"];
   let loading = null, failed = false, G = null, st = null, raf = 0;
   const okGL = (() => { try{ const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); }catch(e){ return false; } })();
   const rand = (a,b) => a + Math.random()*(b-a);
@@ -927,13 +968,31 @@ window.KC3 = (() => {
     if(loading) return loading;
     loading = new Promise((res, rej) => {
       const sc = document.createElement("script"); sc.src = URL3; sc.async = true;
-      sc.onload = () => window.THREE ? res() : (failed = true, rej());
+      sc.onload = () => { if(!window.THREE){ failed = true; rej(); return; }
+        const g = document.createElement("script"); g.src = URLG; g.async = true;
+        g.onload = () => res(); g.onerror = () => res();      // fără încărcătorul de modele -> nave generate
+        document.head.appendChild(g); };
       sc.onerror = () => { failed = true; rej(); };
       document.head.appendChild(sc);
       setTimeout(() => { if(!window.THREE){ failed = true; rej(); } }, 20000);
     });
+    loading = loading.then(() => loadModels());
     loading.catch(() => {});
     return loading;
+  }
+
+  /* ---------- modele 3D din Blender (.glb) ---------- */
+  const models = {};
+  function loadModels(){
+    if(!window.THREE || !THREE.GLTFLoader) return;
+    const L = new THREE.GLTFLoader();
+    MODEL.forEach((n, ty) => { if(models[ty] !== undefined) return; models[ty] = null;
+      L.load(ASSET + "ships/" + n + ".glb", (gl) => {
+        const root = gl.scene;
+        root.traverse(o => { if(o.isMesh){ const m = o.material; if(m){ m.envMapIntensity = .9; if(m.metalness > .3) m.metalness = .35; } } });
+        models[ty] = root;
+      }, undefined, () => { models[ty] = null; });
+    });
   }
 
   /* ---------- texturi generate ---------- */
@@ -991,6 +1050,8 @@ window.KC3 = (() => {
           gl_FragColor = vec4(col,1.0); }`
     }));
     sky.frustumCulled = false; scene.add(sky);
+    try{ const envScene = new T.Scene(); envScene.add(new T.Mesh(new T.SphereGeometry(100, 32, 16), sky.material)); const pm = new T.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(envScene, .02).texture; pm.dispose(); }catch(e){}
 
     // ocean (valuri Gerstner)
     const oceanU = { uTime:{value:0}, uSun:{value:sunDir}, uFog:{value:new T.Color(0.85,0.54,0.36)} };
@@ -1038,6 +1099,9 @@ window.KC3 = (() => {
 
     // texturi + materiale
     const tx = { soft:texSoft(), smoke:texSmoke(), deck:texDeck(), hull:texHull(), vls:texVLS(), pad:texPad() };
+    const TL = new T.TextureLoader();
+    const flip = {};
+    ["fire","smoke","explosion"].forEach(n => { TL.load(ASSET + "fx/" + n + ".webp", t => { t.encoding = T.sRGBEncoding; t.repeat.set(1/(n==="explosion"?24:16), 1); flip[n] = t; }); });
     const M = {
       hull: new T.MeshStandardMaterial({color:0xffffff, map:tx.hull, roughness:.62, metalness:.35}),
       deck: new T.MeshStandardMaterial({color:0xffffff, map:tx.deck, roughness:.85, metalness:.2}),
@@ -1061,11 +1125,16 @@ window.KC3 = (() => {
       let p = null; for(const q of pool) if(!q.alive){ p = q; break; }
       if(!p){ if(pool.length>=520) return null; const mat = new T.SpriteMaterial({map:tx.soft, transparent:true, depthWrite:false, fog:true}); p = {spr:new T.Sprite(mat)}; scene.add(p.spr); pool.push(p); }
       const m = p.spr.material;
-      m.map = o.smoke ? tx.smoke : tx.soft; m.blending = o.add ? T.AdditiveBlending : T.NormalBlending; m.toneMapped = !(o.add || o.kind==="fire"); m.needsUpdate = true;
-      m.rotation = rand(0,6.28);
+      const fk = o.flip && flip[o.flip] ? o.flip : null;
+      if(fk){ p.ftex = p.ftex || {}; if(!p.ftex[fk]){ p.ftex[fk] = flip[fk].clone(); p.ftex[fk].needsUpdate = true; }
+        p.flipN = fk==="explosion" ? 24 : 16; p.flipFps = fk==="fire" ? 18 : fk==="smoke" ? 7 : 24; p.flipF0 = fk==="explosion" ? 0 : Math.floor(rand(0,16));
+        p.flipT = p.ftex[fk]; m.map = p.flipT; m.blending = T.NormalBlending; m.toneMapped = fk==="smoke"; m.rotation = 0; }
+      else { p.flipT = null; m.map = o.smoke ? tx.smoke : tx.soft; m.blending = o.add ? T.AdditiveBlending : T.NormalBlending; m.toneMapped = !(o.add || o.kind==="fire"); m.rotation = rand(0,6.28); }
+      m.needsUpdate = true;
       p.alive = true; p.age = 0; p.life = o.life; p.s0 = o.s0; p.s1 = o.s1; p.a0 = o.a0==null ? 1 : o.a0;
       p.vel = o.vel.clone(); p.g = o.g||0; p.drag = o.drag==null ? 1 : o.drag; p.kind = o.kind || "";
       p.c0 = new T.Color(o.c0 || 0xffffff); p.c1 = new T.Color(o.c1 || o.c0 || 0xffffff);
+      if(fk){ p.c0.set(fk==="smoke" ? 0xd8d4d0 : 0xffffff); p.c1.set(fk==="smoke" ? 0xb0aca8 : (fk==="fire" ? 0xd0b0a0 : 0xffffff)); }
       p.spr.position.copy(o.pos); p.spr.visible = true; p.spr.scale.setScalar(o.s0); m.opacity = p.a0; m.color.copy(p.c0);
       return p;
     }
@@ -1076,6 +1145,7 @@ window.KC3 = (() => {
         p.vel.y += p.g*dt; p.vel.multiplyScalar(Math.pow(p.drag, dt*60)); p.spr.position.addScaledVector(p.vel, dt);
         if(p.kind==="splash" && p.spr.position.y<0){ p.alive = false; p.spr.visible = false; continue; }
         p.spr.scale.setScalar(p.s0 + (p.s1-p.s0)*(1-Math.pow(1-f,2)));
+        if(p.flipT){ const fr = p.flipN===24 ? Math.min(23, Math.floor(f*24)) : (Math.floor(p.age*p.flipFps) + p.flipF0) % p.flipN; p.flipT.offset.x = fr/p.flipN; }
         const m = p.spr.material; m.opacity = p.a0 * (f<.08 ? f/.08 : 1) * Math.pow(1-f, p.kind==="smoke" ? 1.2 : 1.6);
         tmpC.copy(p.c0).lerp(p.c1, Math.min(1,f*1.4)); m.color.copy(tmpC);
       }
@@ -1214,16 +1284,27 @@ window.KC3 = (() => {
     g.userData.dim = dm;
     return g;
   }
-  function getShip(type){ if(!G.ships[type]){ G.ships[type] = buildShip(type); G.scene.add(G.ships[type]); } return G.ships[type]; }
+  function getShip(type){
+    const want = models[type] ? "glb" : "proc";
+    const cur = G.ships[type];
+    if(cur && cur.userData.kind === want) return cur;
+    if(cur){ G.scene.remove(cur); }
+    let g;
+    if(want==="glb"){ g = new THREE.Group(); g.add(models[type].clone(true)); g.userData.dim = DIM[type]; }
+    else g = buildShip(type);
+    g.userData.kind = want; G.ships[type] = g; G.scene.add(g); return g;
+  }
 
   /* ---------- efecte ---------- */
   function explode(pos, big){
     const {T, spawn} = G, sk = st ? st.sk : 1, k = (big ? 1.5 : 1)*sk;
     G.flash.position.copy(pos); G.flash.intensity = big ? 30 : 18;
-    for(let i=0;i<(big?26:16);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-2,2),rand(-1,2),rand(-2,2))), vel:new T.Vector3(rand(-16,16),rand(5,24),rand(-16,16)).multiplyScalar(k), drag:.95, g:-2, life:rand(.7,1.4), s0:rand(14,22)*k, s1:rand(34,58)*k, a0:.95, c0:0xff8a2a, c1:0x4a1004, kind:"fire"});
+    for(let i=0;i<(big?18:12);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-2,2),rand(-1,2),rand(-2,2))), vel:new T.Vector3(rand(-16,16),rand(5,24),rand(-16,16)).multiplyScalar(k), drag:.95, g:-2, life:rand(.7,1.3), s0:rand(12,18)*k, s1:rand(28,44)*k, a0:.9, c0:0xff8a2a, c1:0x4a1004, kind:"fire"});
+    for(let i=0;i<(big?10:6);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-5,5),rand(0,3),rand(-2,3))), vel:new T.Vector3(rand(-4,4),rand(3,9),rand(-4,4)), drag:.96, life:rand(.9,1.6), s0:rand(8,12)*k, s1:rand(14,22)*k, a0:.95, kind:"fire", flip:"fire"});
+    for(let i=0;i<(big?3:2);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-3,3),rand(2,6),rand(0,4))), vel:new T.Vector3(0,rand(2,5),0), life:1.0, s0:rand(26,34)*k, s1:rand(40,52)*k, a0:1, kind:"boom", flip:"explosion"});
     for(let i=0;i<(big?10:6);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-2,2),rand(0,3),rand(-2,2))), vel:new T.Vector3(rand(-8,8),rand(4,14),rand(-8,8)).multiplyScalar(k), drag:.93, life:rand(.35,.7), s0:rand(6,10)*k, s1:rand(14,22)*k, add:true, a0:.7, c0:0xffe2a0, c1:0xff5a10, kind:"fire"});
     for(let i=0;i<(big?70:40);i++){ const v = new T.Vector3(rand(-1,1),rand(.1,1.2),rand(-1,1)).normalize().multiplyScalar(rand(25,70)*k); spawn({pos:pos.clone(), vel:v, g:-35, drag:.99, life:rand(.5,1.3), s0:1.8, s1:.5, add:true, c0:0xffe9a8, c1:0xff6a00, kind:"spark"}); }
-    for(let i=0;i<(big?30:18);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-3,3),rand(0,4),rand(-3,3))), vel:new T.Vector3(rand(-5,5),rand(4,11),rand(-5,5)), drag:.985, g:1.2, life:rand(2.6,4.4), s0:rand(9,14)*k, s1:rand(34,60)*k, smoke:true, a0:.75, c0:0x3a3634, c1:0x5a5653, kind:"smoke"});
+    for(let i=0;i<(big?30:18);i++) spawn({pos:pos.clone().add(new T.Vector3(rand(-3,3),rand(0,4),rand(-3,3))), vel:new T.Vector3(rand(-5,5),rand(4,11),rand(-5,5)), drag:.985, g:1.2, life:rand(2.6,4.4), s0:rand(9,14)*k, s1:rand(34,60)*k, smoke:true, a0:.85, c0:0x3a3634, c1:0x5a5653, kind:"smoke", flip:"smoke"});
     for(let i=0;i<(big?36:20);i++) spawn({pos:new T.Vector3(pos.x+rand(-4,4),0.5,pos.z+rand(0,5)), vel:new T.Vector3(rand(-5,5),rand(14,34)*k,rand(-3,6)), g:-26, drag:.995, life:rand(1.2,2.0), s0:rand(1.5,3), s1:rand(4,8), smoke:true, a0:.85, c0:0xf4f8fb, c1:0xdfe8ee, kind:"splash"});
     let n = 0; for(const d of G.debris){ if(n>=(big?16:9)) break; if(d.alive) continue; n++; d.alive = true; d.m.visible = true; d.m.position.copy(pos); d.v.set(rand(-25,25),rand(12,40),rand(-20,25)); d.w.set(rand(-9,9),rand(-9,9),rand(-9,9)); }
     for(const r of G.rings){ if(r.visible) continue; r.visible = true; r.position.set(pos.x,.35,pos.z); r.userData.t = 0; r.userData.max = big ? 90 : 60; break; }
@@ -1312,10 +1393,16 @@ window.KC3 = (() => {
       explode(p, ev.big); st.flashT = ev.big ? .9 : .65; if(ev.t===0){ st.title(); st.onImpact && st.onImpact(); } } });
     st.flashT = Math.max(0, (st.flashT||0) - dt*4.5);
     // foc și fum continuu pe navă
+    // avariile de dinainte (loviturile anterioare pe aceeași navă): fum și foc încă de la început
+    if(st.prior && !(sunk && impT > 3.0) && Math.random() < .7){
+      const pp = st.prior[Math.floor(Math.random()*st.prior.length)].clone().applyMatrix4(ship.matrixWorld);
+      if(Math.random() < .5) G.spawn({pos:pp.clone().add(new T.Vector3(rand(-1,1),.5,rand(-1,1))), vel:new T.Vector3(rand(-1,1),rand(4,7),rand(-1,1)), drag:.96, life:rand(.5,.9), s0:rand(4,7), s1:rand(2,4), a0:.95, kind:"fire", flip:"fire"});
+      G.spawn({pos:pp.clone().add(new T.Vector3(0,3,0)), vel:new T.Vector3(rand(1.5,3.5),rand(5,8),rand(-1,1)), drag:.985, g:.6, life:rand(3,4.5), s0:rand(5,8), s1:rand(20,30), smoke:true, a0:.8, kind:"smoke", flip:"smoke"});
+    }
     if(impT > 0 && !(sunk && impT > 3.0)){
       const fp = hitW.clone().add(new T.Vector3(rand(-1.5,1.5), .5, rand(-1,1)));
-      G.spawn({pos:fp, vel:new T.Vector3(rand(-1,1),rand(5,9),rand(-1,1)), drag:.96, life:rand(.35,.7), s0:rand(3,5.5), s1:rand(1.2,2.4), a0:.9, c0:0xffb347, c1:0xa3240a, kind:"fire"});
-      if(Math.random()<.55) G.spawn({pos:fp.clone().add(new T.Vector3(0,3,0)), vel:new T.Vector3(rand(1.5,3.5),rand(5,8),rand(-1,1)), drag:.985, g:.6, life:rand(3,4.5), s0:rand(4,6), s1:rand(18,30), smoke:true, a0:.62, c0:0x2c2a29, c1:0x55524f, kind:"smoke"});
+      G.spawn({pos:fp, vel:new T.Vector3(rand(-1,1),rand(5,9),rand(-1,1)), drag:.96, life:rand(.5,.9), s0:rand(5,8), s1:rand(3,5), a0:.95, c0:0xffb347, c1:0xa3240a, kind:"fire", flip:"fire"});
+      if(Math.random()<.55) G.spawn({pos:fp.clone().add(new T.Vector3(0,3,0)), vel:new T.Vector3(rand(1.5,3.5),rand(5,8),rand(-1,1)), drag:.985, g:.6, life:rand(3,4.5), s0:rand(5,8), s1:rand(20,32), smoke:true, a0:.8, c0:0x2c2a29, c1:0x55524f, kind:"smoke", flip:"smoke"});
       G.fireL.position.copy(hitW).add(new T.Vector3(0,3,2)); G.fireL.intensity = 4 + Math.random()*3;
     } else G.fireL.intensity = 0;
     if(sunk && impT > 1.2 && Math.random()<.6) G.spawn({pos:new T.Vector3(rand(-dm.L*.4,dm.L*.4), .4, rand(-dm.B*.6, dm.B*.6)), vel:new T.Vector3(0,rand(.5,2),0), life:rand(.8,1.6), s0:rand(1,2), s1:rand(3,6), smoke:true, a0:.7, c0:0xffffff, kind:"smoke"});
@@ -1363,8 +1450,10 @@ window.KC3 = (() => {
         ship.position.set(0,0,0); ship.rotation.set(0,0,0); ship.updateMatrixWorld();
         const hit0 = hitL.clone().applyMatrix4(ship.matrixWorld);
         const events = [{t:0, big:sunk}];
+        const LEN = {0:5,1:4,2:3,3:3,4:2}[ty] || 3, prior = [];
+        if(sunk) for(let i=0;i<LEN-1;i++){ let px; do{ px = rand(-.4,.4); }while(Math.abs(px-hx) < .12); prior.push(new T.Vector3(dm.L*px, ty===3 ? dm.F*.5 : dm.F*.85, rand(-dm.B*.25, dm.B*.25))); }
         if(sunk) events.push({t:.65, x:hx-.18, y:.6, big:false}, {t:1.15, x:Math.min(.4,hx+.2), y:.5, big:true});
-        st = {t0:performance.now(), last:performance.now(), ship, sunk, dir, v:330, hit0, hitL, events, onImpact, flashT:0, sk:Math.max(.5, Math.min(1.35, dm.L/118)),
+        st = {t0:performance.now(), last:performance.now(), ship, sunk, dir, v:330, hit0, hitL, events, onImpact, flashT:0, prior, sk:Math.max(.5, Math.min(1.35, dm.L/118)),
               dur: TI + (sunk ? 3.3 : 1.6),
               title: () => { $("kcTitle").textContent = title; $("kcTitle").style.animation = "none"; void $("kcTitle").offsetWidth; $("kcTitle").style.animation = ""; }};
         SFX.play("chase");
@@ -1466,8 +1555,20 @@ function buildBoard(id, kind, onTap){
   });
   boards[id] = cells;
 }
+const ASSET = "assets/";
+const FXSET = { FX1:["smokel"], FX2:["smokel","fire"], FX3:["smoke","fire big"], WRK:["smoke"], WRK2:["smoke","fire small"] };
+function fbEl(kind){
+  const s = document.createElement("span"); s.className = "fb fb-" + kind.split(" ").join(" fb-");
+  const i = document.createElement("i"); i.style.animationDelay = (-Math.random()*2).toFixed(2) + "s"; s.appendChild(i); return s;
+}
 function paint(cell, cls, txt){
   cell.className = "c" + (cls ? " "+cls : "");
+  if(FXSET[txt]){
+    if(cell.dataset.k===txt) return;
+    cell.dataset.k = txt; cell.textContent = "";
+    FXSET[txt].forEach(k => cell.appendChild(fbEl(k)));
+    return;
+  }
   const kind = txt==="🔥" ? "fire" : txt==="SMOKE" ? "smoke" : txt==="SMOKE2" ? "smoke2" : "";
   if(kind){
     if(cell.dataset.k===kind) return;
@@ -1574,6 +1675,12 @@ function shipSVG(theme, p, h){
 }
 function isH(cells){ return cells.length<2 || cells[0][0]===cells[1][0]; }
 // list: [{key, theme, piece:{i,len}, cells, cls}]
+const TOPS = ["carrier","cruiser","destroyer","submarine","patrol"];
+function spriteHTML(type, len, h, wreck){
+  const src = ASSET + "top/" + TOPS[type] + (wreck ? "_wreck" : "") + ".webp";
+  return h ? `<img class="spr" src="${src}" alt="" draggable="false">`
+           : `<img class="spr sv" src="${src}" alt="" draggable="false" style="width:calc(${len}*100%);height:calc(100%/${len})">`;
+}
 function renderShips(boardId, list){
   const el = $(boardId); if(!el) return;
   const keep = new Set();
@@ -1588,9 +1695,13 @@ function renderShips(boardId, list){
       d.style.setProperty("--d", (-Math.random()*4).toFixed(2)+"s");
       d.style.gridColumn = (c0+2) + " / span " + (h ? o.piece.len : 1);
       d.style.gridRow = (r0+2) + " / span " + (h ? 1 : o.piece.len);
-      d.innerHTML = shipSVG(o.theme, o.piece, h);
+      const ty = o.piece.type!=null ? o.piece.type : o.piece.i;
+      d.dataset.ty = ty; d.dataset.len = o.piece.len;
+      d.innerHTML = o.theme==="vapoare" ? spriteHTML(ty, o.piece.len, h, false) : shipSVG(o.theme, o.piece, h);
       el.appendChild(d);
     }
+    const wreck = !!(o.cls && /dead|wreck/.test(o.cls));
+    if(o.theme==="vapoare" && (d.dataset.w==="1")!==wreck){ d.dataset.w = wreck ? "1" : "0"; d.innerHTML = spriteHTML(+d.dataset.ty, +d.dataset.len, d.dataset.o==="h", wreck); }
     const want = "shp " + d.dataset.o + (o.cls ? " "+o.cls : "");
     if(o.cls && o.cls.indexOf("sinking")>=0 && !d.classList.contains("sinking")) d.className = want;
     else if(!o.cls || o.cls.indexOf("sinking")<0) d.className = want;
@@ -1911,7 +2022,7 @@ function renderGame(){
     if(v===0) paint(E[r][c], last.trim());
     else if(v===1) paint(E[r][c], "miss"+last);
     else if(v===2) paint(E[r][c], "hit"+last);
-    else if(v===3) paint(E[r][c], "sunk"+last, "SMOKE2");
+    else if(v===3) paint(E[r][c], "sunk"+last, (r+c)%2 ? "WRK" : "");
     else paint(E[r][c], "pend"+last);
   }
   const lens = {}; T().items.forEach(([n,l],i) => lens[i] = l);
@@ -1921,7 +2032,10 @@ function renderGame(){
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){
     const idx = S.myGrid[r][c], v = S.incoming[r][c];
     const last = S.lastIn && S.lastIn[0]===r && S.lastIn[1]===c ? " last" : "";
-    if(v===2){ const pi = S.fleet[idx]; const dead = pi.cells.every(([a,b]) => S.incoming[a][b]===2); paint(M[r][c], (dead?"sunk":"hit")+last, dead ? "SMOKE2" : "SMOKE"); }
+    if(v===2){ const pi = S.fleet[idx]; const nh = pi.cells.filter(([a,b]) => S.incoming[a][b]===2).length, dead = nh===pi.len;
+      // 1 lovitură: fum · 2: fum + foc · 3+: incendiu · scufundată: epavă cu fum (și câteva flăcări)
+      const k = dead ? ((r+c)%2 ? "WRK" : "WRK2") : nh===1 ? "FX1" : nh===2 ? "FX2" : "FX3";
+      paint(M[r][c], (dead?"sunk":"hit")+last, k); }
     else if(v===1) paint(M[r][c], "miss"+last);
     else paint(M[r][c], last.trim());
   }
@@ -2299,8 +2413,8 @@ document.querySelectorAll("#rulePick .rl").forEach(b => b.onclick = () => { setR
 
 // nave în scena de start
 try{
-  $("heroShip").innerHTML = '<div class="shp h">' + shipSVG("vapoare", {i:1,len:4}, true) + '</div>';
-  $("heroShip2").innerHTML = '<div class="shp h">' + shipSVG("vapoare", {i:2,len:3}, true) + '</div>';
+  $("heroShip").innerHTML = '<div class="shp h">' + spriteHTML(1, 4, true, false) + '</div>';
+  $("heroShip2").innerHTML = '<div class="shp h">' + spriteHTML(2, 3, true, false) + '</div>';
 }catch(e){}
 
 // inițializare
