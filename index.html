@@ -1858,8 +1858,7 @@ function onRes(m){
     } else if(m.hit){
       msg += "lovit! 💥" + (S.rule==="bonus" ? " Mai tragi o dată!" : ""); buzz(60);
       FX.explode(x,y,false);
-      if(KC.on) KC.play({type:-1, sunk:false, title:"LOVITURĂ DIRECTĂ", sub:"Țintă la " + coord(r,c), onImpact:() => SFX.play("hit")});
-      else { SFX.play("hit"); FX.pop("Lovit!", coord(r,c), "#ffb020"); }
+      SFX.play("hit"); FX.pop("Lovit!", coord(r,c), "#ffb020");   // animația cinematică doar la scufundare
     } else {
       msg += "ratat.";
       SFX.play("miss", S.theme); FX.splash(x,y,S.theme); FX.pop("Ratat", coord(r,c), "#bfe3ff");
@@ -2180,7 +2179,7 @@ function makeBot(){
         later(() => toHost(res), 250);
         if(res.lost){ B.over = true; return; }
         if(S.rule==="bonus" && res.hit) return;          // jucătorul mai trage
-        fireSoon(2300 + rnd(900) + (res.hit ? KC.duration(!!res.sunk) : 0));
+        fireSoon(2300 + rnd(900) + (res.sunk ? KC.duration(true) : 0));
       } else if(m.t==="res"){
         B.know[m.r][m.c] = m.hit ? 2 : 1;
         if(m.sunk){ m.sunk.cells.forEach(([a,b]) => B.know[a][b] = 3); const k = B.left.indexOf(m.sunk.cells.length); if(k>=0) B.left.splice(k,1); }
