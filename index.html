@@ -305,6 +305,27 @@
   .stage{perspective:1050px}
   .board.world .lbl{color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.8)}
   #mute{width:38px;height:38px;font-size:18px;opacity:.85}
+
+  /* ===== optimizare: doar animații ieftine (transform/opacity), fără redesenări continue ===== */
+  .board.world::before{animation:none!important}
+  .hero-sea{animation:none!important}
+  .hero-radar i,.scope .beam{mix-blend-mode:normal!important}
+  .scope .scan{mix-blend-mode:normal!important;opacity:.18}
+  .status,.hero-title .tags span,.card.glass{backdrop-filter:none!important}
+  .status.me{animation:none!important;box-shadow:0 0 14px rgba(69,230,207,.45)}
+  .c .fl{animation:flick2 .45s ease-in-out infinite alternate!important}
+  @keyframes flick2{from{transform:scale(.92)}to{transform:scale(1.08)}}
+  .board.world .c.miss::after{animation:none!important}
+  .board.enemy .c.hit::after{animation:tgt2 1.6s ease-in-out infinite!important;box-shadow:0 0 10px 3px rgba(255,60,40,.7)}
+  @keyframes tgt2{50%{opacity:.65}}
+  .c.blip{animation:blip2 .7s ease-out!important}
+  @keyframes blip2{0%{transform:scale(1.35)}100%{transform:none}}
+  .board.world .shp:not(.dead) svg{animation:none!important}
+  .board.world .shp:not(.dead)::before,.hero-ship .shp::before{animation:none!important;filter:none!important;opacity:.7}
+  .smk i{animation-duration:4s!important}
+  .smk i:nth-child(3){display:none}
+  body.ingame #mute{display:none}
+  .ctrls #btnMute2{flex:0 0 46px}
 </style>
 </head>
 <body class="t-vapoare">
@@ -407,7 +428,7 @@
     <div class="bar">
       <div id="bannerSlot2"></div>
       <div class="status" id="turnStatus">…</div>
-      <div class="ctrls"><button id="btnPause">⏸ Pauză</button><button id="btnReset">↺ Restart</button><button id="btnCine" title="Animație cinematică">🎬</button><button id="btnStop" class="danger">⏹ Ieșire</button></div>
+      <div class="ctrls"><button id="btnPause">⏸ Pauză</button><button id="btnReset">↺ Restart</button><button id="btnCine" title="Animație cinematică">🎬</button><button id="btnMute2" title="Sunet">🔊</button><button id="btnStop" class="danger">⏹ Ieșire</button></div>
     </div>
     <div class="log" id="gameLog"></div>
     <div class="hud"><span class="av">🎖️</span><div><b id="enemyTitle">Adversarul</b><small id="oppAfloat"></small></div><div class="icons" id="enemyPieces"></div></div>
@@ -500,6 +521,7 @@ const oppLabel = () => S.oppName || "Adversarul";
 
 function show(phase){
   S.phase = phase;
+  document.body.classList.toggle("ingame", phase==="game" || phase==="place");
   ["home","wait","place","game"].forEach(p => $("scr-"+p).classList.toggle("hidden", p!==phase));
   window.scrollTo(0,0);
 }
@@ -946,7 +968,7 @@ window.KC3 = (() => {
     if(T.ColorManagement) T.ColorManagement.legacyMode = false;   // culori corecte (sRGB)
     const canvas = $("kc3");
     const renderer = new T.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.35, window.devicePixelRatio || 1));
     renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(52, 1, 0.5, 6000);
@@ -972,7 +994,7 @@ window.KC3 = (() => {
 
     // ocean (valuri Gerstner)
     const oceanU = { uTime:{value:0}, uSun:{value:sunDir}, uFog:{value:new T.Color(0.85,0.54,0.36)} };
-    const ocean = new T.Mesh(new T.PlaneGeometry(1400, 1400, 320, 320), new T.ShaderMaterial({
+    const ocean = new T.Mesh(new T.PlaneGeometry(1400, 1400, 230, 230), new T.ShaderMaterial({
       uniforms: oceanU, fog:false,
       vertexShader:`uniform float uTime; varying vec3 vW; varying vec3 vN;
         vec3 gw(vec2 dir, float A, float L, float spd, vec3 p, inout vec3 tg, inout vec3 bn){
@@ -1363,9 +1385,12 @@ const RADAR = (() => {
       a[r][c] = (Math.atan2(b.left+b.width/2-cx, -(b.top+b.height/2-cy))*180/Math.PI + 360) % 360; }
     return a;
   }
+  let lastDraw = 0;
   function frame(now){
     raf = requestAnimationFrame(frame);
-    if(S.phase!=="game" || !boards.enemyBoard) return;
+    if(S.phase!=="game" || !boards.enemyBoard || S.over || document.hidden) return;
+    if(now - lastDraw < 33) return;   // ~30 cadre/s ajung pentru rază
+    lastDraw = now;
     const el = $("enemyBoard"), beam = el.querySelector(".scope .beam"); if(!beam) return;
     if(!angs) angs = cellAngles();
     const ang = ((now - t0) / PERIOD * 360) % 360;
@@ -1847,7 +1872,7 @@ function onRes(m){
 function endGame(won){
   if(S.over) return;
   S.over = true;
-  SFX.stopAmbient();
+  SFX.stopAmbient(); RADAR.stop();
   $("overIcon").textContent = won ? "🏆" : "😵";
   $("overTitle").textContent = won ? "Ai câștigat!" : "Ai pierdut!";
   $("overSub").textContent = won ? "Ai distrus toate piesele lui " + oppLabel() + "." : oppLabel() + " ți-a distrus toate piesele.";
@@ -2263,7 +2288,8 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("beforeunload", e => { if(S.phase==="place"||S.phase==="game"){ e.preventDefault(); e.returnValue = ""; } });
 
 $("mute").textContent = SFX.muted ? "🔇" : "🔊";
-$("mute").onclick = () => { const m = SFX.toggle(); $("mute").textContent = m ? "🔇" : "🔊"; if(!m) SFX.play("tick"); };
+$("mute").onclick = $("btnMute2").onclick = () => { const m = SFX.toggle(); $("mute").textContent = $("btnMute2").textContent = m ? "🔇" : "🔊"; if(!m) SFX.play("tick"); };
+$("btnMute2").textContent = SFX.muted ? "🔇" : "🔊";
 document.addEventListener("pointerdown", () => SFX.unlock(), {capture:true});
 
 // niveluri
