@@ -41,7 +41,42 @@ header.w{padding-block:22px 16px}h1{font-size:32px;line-height:1.05;font-weight:
 .pm{display:flex;gap:10px;justify-content:center;margin-top:8px}.pm button{width:52px;height:44px;border:0;border-radius:10px;background:#1b1a19;color:#fff;font-size:24px;line-height:1}
 .hint{text-align:center;font-size:15px;margin-top:12px}
 </style>
-<header class="w"><h1>Afișaj pentru cuptor</h1><p>Rotește butoanele cu degetul sau apasă − și +.</p></header>
+<header class="w"><h1>Afișaj pentru cuptor</h1>
+<nav><a href="#gatit">Gătit</a><a href="#butoane">Butoane</a><a href="#ceas">Ceas</a></nav></header>
+<style>
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+nav a{display:grid;place-items:center;min-height:46px;border-radius:10px;color:inherit;text-decoration:none;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+[hidden]{display:none!important}
+#v-gatit{padding-bottom:44px}
+#dish{width:100%;min-height:54px;font:800 22px/1.2 "Sofia Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:0 12px}
+.lab{display:block;font-weight:600;margin-bottom:6px}
+.cook{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 28px;margin-top:16px;align-items:start}
+.dark{background:#0b0b0c;color:#f5f2ee;border-radius:16px;padding:16px}
+#pic{width:100%}#pic text{font:600 11px "Sofia Sans",sans-serif;fill:#a8a19a}
+.big{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.25fr);gap:10px;margin-top:12px}.big b{display:block;font-size:clamp(20px,5.6vw,30px);letter-spacing:-.02em;line-height:1.1;font-weight:800;white-space:nowrap}.big span{color:#c5beb7;font-size:15px}
+.fn{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:600;font-size:18px}.fn .ic{width:40px;height:40px;flex:none}
+.kg{display:flex;align-items:center;gap:12px;margin-bottom:14px}.kg b{font-size:22px;min-width:74px;text-align:center}.kg button,.st0{min-height:46px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600;padding:0 16px}
+.kg button{width:50px;font-size:22px;padding:0}
+#steps{list-style:none;margin:0;padding:0}#steps li{padding:12px 0;border-top:1px solid var(--line)}#steps li:first-child{border:0;padding-top:0}
+#pic+.big{align-items:start}#steps b{display:block;font-size:19px;line-height:1.25}#steps .st0{margin-top:8px}
+#tm{margin-top:14px;display:flex;align-items:center;gap:14px;background:var(--hot);color:light-dark(#fff,#1b0a05);border-radius:12px;padding:10px 14px}#tm b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}#tm div{flex:1}#tm button{min-height:44px;border:2px solid;background:none;border-radius:10px;padding:0 14px;font-weight:600}
+.src{color:var(--soft);font-size:15px;margin-top:10px}
+#note{width:100%;min-height:76px;font:16px/1.45 "Sofia Sans",system-ui,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+#v-gatit h2,#v-ceas h2{font-size:26px;line-height:1.1;font-weight:800;margin:30px 0 10px}
+#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:0 28px}
+#all button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 0}#all b{font-weight:600}#all span{color:var(--soft);font-size:15px;text-align:right;flex:none}#all [aria-pressed=true]{color:var(--hot)}
+</style>
+<main class="w" id="v-gatit">
+<label class="lab" for="dish">Ce gătești?</label><select id="dish"></select>
+<div class="cook"><div>
+<div class="dark"><svg id="pic" viewBox="0 0 300 186" role="img" aria-label="Poziția tăvii în cuptor"></svg><div class="big" id="big"></div><div class="fn" id="fn"></div></div>
+<p class="src" id="src"></p></div>
+<div><div class="kg" id="kg"><span>Greutate</span><button id="k0" aria-label="Mai puțin">−</button><b id="kv"></b><button id="k1" aria-label="Mai mult">+</button></div>
+<ol id="steps"></ol><div id="tm" hidden><div><b id="tl"></b><span id="tn"></span></div><button id="tx">Oprește</button></div>
+<label class="lab" for="note" style="margin-top:18px">Notițele mele</label><textarea id="note" placeholder="Ex.: data viitoare 5 minute mai puțin"></textarea></div></div>
+<h2>Toate preparatele</h2><div id="all"></div></main>
+<div id="v-butoane" hidden><p class="w" style="padding-bottom:14px;color:var(--soft)">Rotește butoanele cu degetul sau apasă − și +.</p>
 <section class="steel"><div class="w">
 <div class="scr" aria-live="polite">
 <svg id="oven" viewBox="0 0 200 144" role="img" aria-label="Ce lucrează în cuptor">
@@ -71,7 +106,13 @@ header.w{padding-block:22px 16px}h1{font-size:32px;line-height:1.05;font-weight:
 #l .ic{width:52px;height:52px}#l b{display:block;font-size:19px;line-height:1.2}#l span span{display:block;color:var(--soft)}
 #l [aria-pressed=true] b,#l [aria-pressed=true] .ic{color:var(--hot)}
 </style>
-<section class="w gd"><h2>Ce înseamnă fiecare simbol</h2><p>În ordinea de pe buton, de la 0 în sensul acelor de ceas. Apasă pe unul ca să-l vezi pe ecran. Temperaturile sunt orientative; rețeta și manualul au prioritate.</p><div id="l"></div></section>
+<section class="w gd"><h2>Ce înseamnă fiecare simbol</h2><p>În ordinea de pe buton, de la 0 în sensul acelor de ceas. Apasă pe unul ca să-l vezi pe ecran. Temperaturile sunt orientative; rețeta și manualul au prioritate.</p><div id="l"></div></section></div>
+<style>
+#v-ceas{padding-bottom:44px}#v-ceas>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 36px}
+#v-ceas h2{margin-top:6px}#v-ceas section{border-top:1px solid var(--line);padding:16px 0}#v-ceas h3{margin:0 0 6px;font-size:20px;line-height:1.2}#v-ceas ol{margin:0;padding-left:22px}#v-ceas li{padding:3px 0}#v-ceas section p{color:var(--soft);margin-top:6px}
+#v-ceas .ic{display:inline-block;width:26px;height:26px;vertical-align:-7px;color:var(--hot);stroke-width:2}
+</style>
+<main class="w" id="v-ceas" hidden><h2>Ceasul cuptorului, pe scurt</h2><div><section><h3>Cuptorul se oprește singur</h3><ol><li>Alege funcția cu butonul P.</li><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> până apare <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M20 6v12M6.500 12H17M13.500 8.500l3.500 3.500-3.500 3.500"/></svg>.</li><li>Pune durata cu + și −.</li><li>Bagă mâncarea și alege temperatura. Pornește numărătoarea.</li></ol><p>La final scrie „End” și sună 2 minute. Dă ambele butoane pe 0 înainte să atingi o tastă, altfel cuptorul repornește.</p></section><section><h3>Mâncarea gata la o anumită oră</h3><ol><li>Pune durata ca mai sus.</li><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> până apare <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6v12M5 12H16M12.500 8.500L16 12l-3.500 3.500"/></svg>.</li><li>Alege ora de final cu + și −.</li><li>Pune temperatura. Cuptorul calculează singur când pornește.</li></ol><p>Nu lăsa carne sau pește crud să aștepte ore întregi în cuptorul oprit. O pană de curent anulează programul.</p></section><section><h3>Doar alarmă, fără să oprească cuptorul</h3><ol><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> până apare <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17c1.500-1.500 1.500-3 1.500-6a4.500 4.500 0 019 0c0 3 0 4.500 1.500 6zM10.500 20h3"/></svg>.</li><li>Pune timpul cu + și −, cel mult 23:59.</li></ol><p>Ca s-o anulezi, revino la <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17c1.500-1.500 1.500-3 1.500-6a4.500 4.500 0 019 0c0 3 0 4.500 1.500 6zM10.500 20h3"/></svg> și ține apăsat − până vezi 00:00.</p></section><section><h3>Blocarea tastelor</h3><ol><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6H20M9 12H20M9 18H20M3.500 5h2v2h-2zM3.500 11h2v2h-2zM3.500 17h2v2h-2z"/></svg> până apare <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.500"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>.</li><li>Apasă + ca să blochezi, − ca să deblochezi.</li></ol><p>Blochează tastele ceasului.</p></section><section><h3>Potrivirea orei</h3><ol><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6H20M9 12H20M9 18H20M3.500 5h2v2h-2zM3.500 11h2v2h-2zM3.500 17h2v2h-2z"/></svg> până apare simbolul ceasului <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg>.</li><li>Pune ora cu + și −, apoi așteaptă puțin.</li></ol><p>Merge doar când nu e setată o durată de gătire.</p></section><section><h3>Modul eco</h3><ol><li>Atinge <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6H20M9 12H20M9 18H20M3.500 5h2v2h-2zM3.500 11h2v2h-2zM3.500 17h2v2h-2z"/></svg> până apare „eco”.</li><li>Apasă + ca să-l pornești, − ca să-l oprești.</li></ol><p>Stinge rezistențele puțin înainte de final și termină cu căldura rămasă. Are nevoie de o durată setată.</p></section></div></main>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -134,6 +175,67 @@ bind('km',()=>m*40,a=>{const i=((Math.round(a/40)%9)+9)%9;if(i!==m)sm(i);return 
 bind('kt',()=>A(V[t]),a=>{a=Math.max(0,Math.min(300,a));let b=0;V.forEach((v,i)=>{if(Math.abs(A(v)-a)<Math.abs(A(V[b])-a))b=i});if(b!==t)st(b);return a},d=>st(t+d));
 $('m0').onclick=()=>sm(m-1);$('m1').onclick=()=>sm(m+1);$('t0').onclick=()=>st(t-1);$('t1').onclick=()=>st(t+1);
 M.forEach((f,i)=>{if(i)$('f'+i).onclick=()=>{m=i;if(f.s)t=V.reduce((b,v,j)=>Math.abs(v-f.s)<Math.abs(V[b]-f.s)?j:b,0);draw();buzz(35,'km','kt');document.querySelector('.steel').scrollIntoView({block:'start'})}});
+// ---- Gătit: [funcție, temperatură, minute min, minute max, text]
+const MAN='Din tabelul de coacere al manualului Beko FSMT61330DXT. Timpii sunt orientativi.';
+const R=[
+{id:'pizza',n:'Pizza',lv:[2],pre:1,s:[[2,220,15,20,'Coace până se rumenește marginea. Manualul recomandă 200–220°.']],src:MAN},
+{id:'pui',n:'Pui întreg',lv:[2],kg:1.5,s:k=>{const t=Math.max(55,Math.round((60+(k-1.5)*50)/5)*5);return[[8,250,15,15,'Pornește tare, pentru piele crocantă.'],[8,180,t-20,t-10,'Lasă temperatura la 180–190° și unge puiul cu zeama din tavă.']]},ok:74,end:'Verifică în partea cea mai groasă a pulpei, fără să atingi osul. Lasă-l 10 minute înainte să-l tai.',src:'Funcția, nivelul și temperaturile sunt din manual. Manualul nu dă greutatea, așa că timpul după kg e estimat de mine; termometrul decide.'},
+{id:'ceafa',n:'Ceafă de porc',lv:[3],kg:1.5,pre:1,s:k=>{const t=Math.round(k*80/5)*5;return[[3,170,t,t,'Acoperită cu folie, cu puțină apă în tavă.'],[3,190,30,40,'Scoate folia și rumenește.']]},ok:63,end:'63° e minimul sigur, cu 3 minute de odihnă. Pentru ceafă care se rupe cu furculița mergi spre 85–90°. Las-o 15 minute înainte să o tai.',src:'Temperaturi și timpi dintr-o rețetă bzi.ro pentru 1,5 kg, ajustați de mine după greutate. Funcția și nivelul sunt cele din manual pentru friptură.'},
+{id:'gratinati',n:'Cartofi gratinați',lv:[3],pre:1,s:[[3,180,30,35,'Cu cartofi fierți dinainte, felii de 1 cm. Gata când sunt aurii deasupra.']],end:'Cu cartofi cruzi durează mult mai mult: ține-i acoperiți cu folie și încearcă-i cu furculița.',src:'După o rețetă bzi.ro cu smântână și cașcaval.'},
+{id:'lasagna',n:'Lasagna',lv:[2],pre:1,s:[[2,200,30,40,'Lasă-o 10 minute înainte să o tai.']],src:MAN},
+{id:'peste',n:'Pește',lv:[3],s:[[8,200,20,30,'Într-un vas termorezistent.']],ok:63,src:MAN},
+{id:'vita',n:'Friptură de vită',lv:[3],s:[[3,250,25,25,'Pornește tare, ca să prindă crustă.'],[3,180,75,95,'Continuă la 180–190°.']],ok:63,end:'Minimul sigur, cu 3 minute de odihnă.',src:MAN},
+{id:'miel',n:'Pulpă de miel',lv:[3],s:[[3,250,25,25,'Pornește tare.'],[3,190,45,65,'Continuă la 190°.']],ok:63,end:'Minimul sigur, cu 3 minute de odihnă.',src:MAN},
+{id:'curcan',n:'Curcan (5,5 kg)',lv:[2],s:[[3,250,25,25,'Pornește tare.'],[3,180,125,185,'Continuă la 180–190°. Acoperă cu folie dacă se rumenește prea repede.']],ok:74,end:'Verifică pulpa și pieptul.',src:MAN},
+{id:'grill',n:'Bucăți de pui la grill',lv:[4],heat:5,s:[[6,250,25,35,'Întoarce la jumătate. Tavă cu puțină apă dedesubt, ușa închisă.']],ok:74,src:'Din tabelul de grill al manualului Beko FSMT61330DXT.'},
+{id:'toast',n:'Pâine prăjită',lv:[4],heat:5,s:[[7,250,1,3,'Stai lângă cuptor, se arde repede. Ușa închisă.']],src:'Din tabelul de grill al manualului Beko FSMT61330DXT.'},
+{id:'tava',n:'Prăjitură în tavă',lv:[4],pre:1,s:[[2,175,30,35,'Fă testul cu scobitoarea.']],src:MAN},
+{id:'chec',n:'Chec în formă',lv:[2],pre:1,s:[[4,180,40,50,'Fă testul cu scobitoarea.']],src:MAN},
+{id:'fursecuri',n:'Fursecuri, o tavă',lv:[3],pre:1,s:[[2,175,20,25,'']],src:MAN},
+{id:'fursecuri2',n:'Fursecuri, două tăvi',lv:[1,5],pre:1,s:[[4,175,25,30,'Tava mai adâncă sus.']],src:MAN},
+{id:'dospit',n:'Aluat dospit',lv:[2],pre:1,s:[[2,200,35,45,'']],src:MAN}];
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('cuptor.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('cuptor.'+k,JSON.stringify(v))}catch{}}};
+let d=R.find(x=>x.id===LS.get('fel'))||R[0],kg={pui:1.5,ceafa:1.5,...LS.get('kg',{})},tim=LS.get('tm',null),lock;
+const st0=x=>typeof x.s==='function'?x.s(kg[x.id]):x.s,rg=(a,b)=>a===b?a:a+'–'+b,ro=n=>String(n).replace('.',',');
+const dur=x=>{const q=st0(x),a=q.reduce((p,c)=>p+c[2],0),b=q.reduce((p,c)=>p+c[3],0),h=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');return b<100?rg(a,b)+' min':a===b?h(a)+' h':h(a)+'–'+h(b)+' h'};
+$('dish').innerHTML=R.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
+const cook=()=>{
+ const q=st0(d),f=M[q[0][0]],y=l=>164-l*25;
+ $('dish').value=d.id;
+ const el=(p,g)=>f.p.includes(p)?g:'';
+ $('pic').innerHTML=`<rect x="24" y="4" width="272" height="178" rx="12" fill="#171615" stroke="#5a5651" stroke-width="3"/>`
+ +`<g fill="none" stroke="#ff5a36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${el('T','<path d="M52 16H268"/>')}${el('G','<path d="M92 14l13 10 13-10 13 10 13-10 13 10 13-10 13 10 13-10"/>')}${el('B','<path d="M52 170H268"/>')}${el('C','<circle cx="160" cy="92" r="34"/>')}</g>`
+ +(f.p.includes('F')?`<g fill="#5b6468">${[0,120,240].map(a=>`<path transform="rotate(${a} 160 92)" d="M160 92c-12-9-10-25 0-26 10 1 12 17 0 26z"/>`).join('')}</g>`:'')
+ +[1,2,3,4,5].map(l=>{const on=d.lv.includes(l);return `<text x="8" y="${y(l)+4}" ${on?'style="fill:#fff;font-size:17px;font-weight:800"':''}>${l}</text><path d="M30 ${y(l)}H${on?290:44}${on?'':'M276 '+y(l)+'H290'}" stroke="${on?'#f5f2ee':'#5a5651'}" stroke-width="${on?3:2}"/>`+(on?`<path d="M66 ${y(l)-13}l6 12H248l6-12" fill="#d8d2cb" stroke="#f5f2ee" stroke-width="3" stroke-linejoin="round"/>`:'')}).join('');
+ $('big').innerHTML=`<div><b>${q.length>1?q[0][1]+'→'+q[1][1]:q[0][1]}°</b><span>temperatură</span></div><div><b>${d.lv.join(' și ')}</b><span>${d.lv.length>1?'niveluri':'nivelul tăvii'}</span></div><div><b>${dur(d).replace(/ (min|h)$/,'')}</b><span>${dur(d).endsWith('h')?'ore':'minute'}</span></div>`;
+ $('fn').innerHTML=icon(f)+`<span>${f.n}</span>`;
+ $('src').textContent=d.src;$('kg').hidden=!d.kg;if(d.kg)$('kv').textContent=ro(kg[d.id])+' kg';
+ const li=[];
+ if(d.pre)li.push(`<li><b>Preîncălzește la ${q[0][1]}°</b>Cuptorul gol, până se stinge becul de temperatură.</li>`);
+ if(d.heat)li.push(`<li><b>Încălzește grillul ${d.heat} minute</b></li>`);
+ q.forEach((c,i)=>li.push(`<li><b>${c[1]}°, ${rg(c[2],c[3])} minute</b>${c[4]}<br><button class="st0" id="s${i}" data-t="${c[2]}">Pornește ${c[2]} min</button></li>`));
+ if(d.ok||d.end)li.push(`<li><b>${d.ok?`Gata la minimum ${d.ok}° în mijloc`:'Bine de știut'}</b>${d.end||'Măsoară cu un termometru de carne.'}</li>`);
+ $('steps').innerHTML=li.join('');
+ $('steps').querySelectorAll('[data-t]').forEach((b,i)=>b.onclick=()=>{tim={end:Date.now()+b.dataset.t*6e4,n:d.n+(q.length>1?`, pasul ${i+1}`:'')};LS.set('tm',tim);buzz(35);m=q[i][0];t=V.indexOf(q[i][1])<0?t:V.indexOf(q[i][1]);draw();wake();tick()});
+ $('note').value=LS.get('note.'+d.id,'');
+ $('all').innerHTML=R.map(x=>`<button id="d-${x.id}" aria-pressed="${x===d}"><b>${x.n}</b><span>${st0(x)[0][1]}° · nivel ${x.lv.join('+')} · ${dur(x)}</span></button>`).join('');
+ R.forEach(x=>$('d-'+x.id).onclick=()=>{pick(x);scrollTo({top:0})});
+ m=q[0][0];const j=V.reduce((b,v,i)=>Math.abs(v-q[0][1])<Math.abs(V[b]-q[0][1])?i:b,0);t=j;draw()};
+const pick=x=>{d=x;LS.set('fel',x.id);cook();buzz(25)};
+$('dish').onchange=e=>pick(R.find(x=>x.id===e.target.value));
+$('note').oninput=e=>LS.set('note.'+d.id,e.target.value);
+const w8=v=>{kg[d.id]=Math.max(1,Math.min(3,Math.round((kg[d.id]+v)*4)/4));LS.set('kg',kg);cook();buzz(20)};
+$('k0').onclick=()=>w8(-.25);$('k1').onclick=()=>w8(.25);
+const wake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
+let ac;const beep=()=>{try{ac??=new AudioContext();for(let i=0;i<4;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.5);o.stop(ac.currentTime+i*.5+.25)}}catch{}};
+addEventListener('pointerdown',()=>{try{ac??=new AudioContext();ac.resume()}catch{}},{once:true});
+const tick=()=>{$('tm').hidden=!tim;if(!tim)return;const l=Math.ceil((tim.end-Date.now())/1000);
+ if(l>0){const h=Math.floor(l/3600);$('tl').textContent=(h?h+':':'')+String(Math.floor(l%3600/60)).padStart(2,'0')+':'+String(l%60).padStart(2,'0');$('tn').textContent=tim.n}
+ else{$('tl').textContent='Verifică!';$('tn').textContent=tim.n;if(!tim.rang){tim.rang=1;LS.set('tm',tim);buzz([300,150,300,150,300]);beep()}}};
+$('tx').onclick=()=>{tim=null;LS.set('tm',null);try{lock?.release()}catch{}tick()};
+addEventListener('visibilitychange',()=>{if(!document.hidden&&tim&&!tim.rang)wake()});
+const view=()=>{const v=['gatit','butoane','ceas'].find(x=>'#'+x===location.hash)||'gatit';for(const x of['gatit','butoane','ceas'])$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+addEventListener('hashchange',view);view();cook();tick();setInterval(tick,500);
 const h=window.claude?.hot;h?.snapshot?.(()=>({m,t,cur}));
 const start=d=>{if(M[d?.m]&&V[d?.t]!==undefined){m=d.m;t=d.t;cur=+d.cur||22}draw();setInterval(()=>m?live():draw(),400)};
 h?.ready?h.ready(start):start(h?.data);
