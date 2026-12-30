@@ -78,14 +78,14 @@ const $=i=>document.getElementById(i);
 // p: T sus, B jos, F ventilator, C rezistență circulară, G grill, R frigare, W apă, S decongelare
 const M=[
 {n:'Oprit',p:'',d:'Alege o funcție ca să pornești cuptorul.',g:''},
-{n:'Decongelare',p:'SF',s:0,d:'Merge ventilatorul, de obicei fără căldură.',g:'Pentru: fructe, aluat, prăjituri congelate. Carnea se decongelează mai sigur în frigider.'},
+{n:'Decongelare',p:'SF',s:0,d:'Merge doar ventilatorul, fără căldură.',g:'Pentru: fructe, aluat, prăjituri congelate. Carnea se decongelează mai sigur în frigider.'},
 {n:'Sus + jos',p:'TB',s:180,d:'Căldură clasică de sus și de jos, fără ventilator.',g:'Pentru: cozonac, pandișpan, pâine. O singură tavă, la mijloc.'},
 {n:'Sus + jos cu ventilator',p:'TBF',s:170,d:'Căldura e împrăștiată de ventilator, deci coace mai repede și mai uniform.',g:'Pentru: plăcinte, tăvi cu legume, fripturi. Pune cu circa 20° mai puțin decât la sus + jos.'},
 {n:'Aer cald',p:'CF',s:160,d:'Încălzește rezistența din jurul ventilatorului, iar aerul cald ajunge peste tot.',g:'Pentru: fursecuri și două tăvi odată. Pune cu circa 20° mai puțin decât la sus + jos.'},
 {n:'Curățare cu abur',p:'WB',s:70,d:'Apa din tavă se încălzește, iar aburul înmoaie grăsimea.',g:'Cantitatea de apă, temperatura și durata sunt în manual. Șterge după ce s-a răcit.'},
-{n:'Grill cu ventilator',p:'GF',s:180,d:'Grillul rumenește, iar ventilatorul duce căldura în jurul cărnii.',g:'Pentru: pui întreg, bucăți mari de carne. Pune o tavă dedesubt pentru grăsime.'},
-{n:'Grill cu frigare',p:'GR',s:220,d:'Căldură puternică de sus, cu frigarea rotativă.',g:'Pentru: carne la frigare, gratinat, pâine prăjită. Stai aproape, se rumenește repede.'},
-{n:'Toate rezistențele',p:'TBCF',s:200,d:'Probabil preîncălzire rapidă: sus, jos, circular și ventilator. De confirmat în manual.',g:'După ce s-a încălzit, treci pe funcția cu care coci.'}];
+{n:'Grill cu ventilator',p:'GF',s:180,d:'Grillul rumenește, iar ventilatorul duce căldura în jurul cărnii.',g:'Pentru: bucăți mai mici de carne, aripioare, pește. Ușa închisă, o tavă dedesubt pentru grăsime.'},
+{n:'Grill cu frigare',p:'GR',s:220,d:'Căldură puternică de sus, cu frigarea rotativă.',g:'Pentru: pui la frigare, bucăți mari, gratinat. Ușa închisă, o tavă dedesubt pentru grăsime.'},
+{n:'Gătire 3D',p:'TBCF',s:180,d:'Lucrează împreună căldura de sus, cea de jos și aerul cald, ca să coacă repede și egal pe toate părțile.',g:'Pentru: pizza, plăcinte, tăvi pline. O singură tavă.'}];
 const V=[0,75];for(let v=100;v<=250;v+=10)V.push(v);
 const A=v=>v?v<100?60:90+(v-100)*1.4:0;
 const fan='<path d="M12 12c-2.200-1.700-2-4.600 0-4.900 2 .3 2.200 3.200 0 4.900z"/>';
